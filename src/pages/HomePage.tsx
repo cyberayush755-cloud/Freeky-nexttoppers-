@@ -87,35 +87,44 @@ export default function HomePage({ searchQuery, setSearchQuery }: HomePageProps)
     setHasMore(false);
 
     const timer = setTimeout(async () => {
-      try {
-        const params = new URLSearchParams({
-          category: selectedCategory,
-          q: trimmedSearch,
-          page: '1',
-          limit: String(PAGE_LIMIT),
-        });
-        const res = await fetch(`/api/batches?${params.toString()}`, { signal: controller.signal });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
+      const params = new URLSearchParams({
+        category: selectedCategory,
+        q: trimmedSearch,
+        page: '1',
+        limit: String(PAGE_LIMIT),
+      });
+      const url = `/api/batches?${params.toString()}`;
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(url, { signal: controller.signal });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          const json = await res.json();
+          if (!controller.signal.aborted && json?.success && Array.isArray(json.data)) {
+            setBatches(json.data);
+            const totalCount = Number(json.total ?? json.data.length);
+            const totalPages = Number(json.totalPages ?? Math.max(1, Math.ceil(totalCount / PAGE_LIMIT)));
+            setTotal(totalCount);
+            nextCursorRef.current = typeof json.nextCursor === 'string' && json.nextCursor ? json.nextCursor : null;
+            nextPageRef.current = 2;
+            setHasMore(Boolean(json.hasMore ?? (1 < totalPages && json.data.length > 0)));
+            break;
+          }
+          throw new Error('Invalid batch response');
+        } catch (err: any) {
+          if (err?.name === 'AbortError' || controller.signal.aborted) {
+            break;
+          }
+          if (attempt === 0) {
+            await new Promise((r) => setTimeout(r, 400));
+          }
         }
-        const json = await res.json();
-        if (!controller.signal.aborted && json?.success && Array.isArray(json.data)) {
-          setBatches(json.data);
-          const totalCount = Number(json.total ?? json.data.length);
-          const totalPages = Number(json.totalPages ?? Math.max(1, Math.ceil(totalCount / PAGE_LIMIT)));
-          setTotal(totalCount);
-          nextCursorRef.current = typeof json.nextCursor === 'string' && json.nextCursor ? json.nextCursor : null;
-          nextPageRef.current = 2;
-          setHasMore(Boolean(json.hasMore ?? (1 < totalPages && json.data.length > 0)));
-        }
-      } catch (err: any) {
-        if (err?.name !== 'AbortError') {
-          // Ignore transient fetch errors
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+      }
+
+      if (!controller.signal.aborted) {
+        setLoading(false);
       }
     }, delay);
 

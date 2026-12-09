@@ -1,12 +1,59 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-fs.mkdirSync(DATA_DIR, { recursive: true });
+function canWriteDirectory(dirPath: string): boolean {
+  try {
+    fs.mkdirSync(dirPath, { recursive: true });
+    fs.accessSync(dirPath, fs.constants.W_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
-const DB_PATH = path.join(DATA_DIR, 'muftukmall.db');
+function resolveDatabasePath(): string {
+  const localDataDir = path.resolve(process.cwd(), 'data');
+  const localDbPath = path.join(localDataDir, 'muftukmall.db');
+  const isServerless = Boolean(process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME);
+
+  if (!isServerless && canWriteDirectory(localDataDir)) {
+    return localDbPath;
+  }
+
+  const tmpDataDir = path.join(os.tmpdir(), 'freeky-data');
+  fs.mkdirSync(tmpDataDir, { recursive: true });
+  const tmpDbPath = path.join(tmpDataDir, 'muftukmall.db');
+
+  if (!fs.existsSync(tmpDbPath)) {
+    const candidateSources = [
+      localDbPath,
+      path.resolve('/var/task/data/muftukmall.db'),
+    ];
+    for (const src of candidateSources) {
+      if (fs.existsSync(src)) {
+        const stagingPath = `${tmpDbPath}.${process.pid}.${Date.now()}.tmp`;
+        try {
+          fs.copyFileSync(src, stagingPath);
+          fs.renameSync(stagingPath, tmpDbPath);
+          break;
+        } catch {
+          try {
+            if (fs.existsSync(stagingPath)) fs.unlinkSync(stagingPath);
+          } catch {
+            // Ignore cleanup failure
+          }
+        }
+      }
+    }
+  }
+
+  return tmpDbPath;
+}
+
+const DB_PATH = resolveDatabasePath();
 export const db = new DatabaseSync(DB_PATH);
 
 db.exec('PRAGMA busy_timeout = 5000;');

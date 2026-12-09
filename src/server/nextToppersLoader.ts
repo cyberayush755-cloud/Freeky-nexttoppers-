@@ -585,22 +585,58 @@ export async function ensureInitialNextToppersBatchesLoaded(force = false): Prom
   const row = db
     .prepare(`SELECT COUNT(*) AS cnt FROM batches WHERE source_provider = ?`)
     .get(NT_PROVIDER) as { cnt: number };
-  if (!force && (row?.cnt ?? 0) > 0 && Date.now() - lastCatalogCheckAt < BATCH_CATALOG_TTL_MS) {
-    return;
+  const existingCount = row?.cnt ?? 0;
+
+  if (!force && existingCount > 0) {
+    if (lastCatalogCheckAt === 0) {
+      try {
+        const syncRow = db
+          .prepare(`SELECT last_success_at FROM sync_state WHERE id = 'auto_sync'`)
+          .get() as { last_success_at?: number } | undefined;
+        if (syncRow?.last_success_at && syncRow.last_success_at > 0) {
+          lastCatalogCheckAt = syncRow.last_success_at;
+        }
+      } catch {
+        // Ignore sync_state lookup error
+      }
+    }
+    if (Date.now() - lastCatalogCheckAt < BATCH_CATALOG_TTL_MS) {
+      return;
+    }
   }
+
   if (inFlightInitialBatches) {
+    if (!force && existingCount > 0) return;
     await inFlightInitialBatches;
     return;
   }
+
   inFlightInitialBatches = (async () => {
     const res = await fetchAllNextToppersBatches();
     if (res.ok && res.batches.length > 0) {
       upsertNextToppersBatchesToDb(res.batches);
       lastCatalogCheckAt = Date.now();
+      try {
+        db.prepare(
+          `UPDATE sync_state SET last_success_at = ?, source_available = 1 WHERE id = 'auto_sync'`
+        ).run(lastCatalogCheckAt);
+      } catch {
+        // Ignore sync_state write failure
+      }
     }
   })().finally(() => {
     inFlightInitialBatches = null;
   });
+
+  if (!force && existingCount > 0) {
+    // Serve cached batches within 2.5s budget on serverless cold starts so upstream delays never break loading
+    await Promise.race([
+      inFlightInitialBatches,
+      new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+    ]);
+    return;
+  }
+
   await inFlightInitialBatches;
 }
 
