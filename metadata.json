@@ -1,0 +1,8 @@
+{
+  "name": "Nexttoppers freeky",
+  "description": "PADHLO CHAHE KAHI SE MANZIL MILEGI YAHI SE ♥️\nFrom--Freeky Study",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
