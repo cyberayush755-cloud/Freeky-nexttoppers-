@@ -14,6 +14,7 @@ import {
   ensureNextToppersSubjectsLoaded,
   NT_PROVIDER,
   resolveNextToppersPlayInfo,
+  seedNextToppersFromSnapshotIfEmpty,
   toIstDayString,
 } from './nextToppersLoader.ts';
 
@@ -184,6 +185,7 @@ async function queryNextToppersBatches(
 
   if (isFirstPage) {
     await ensureInitialNextToppersBatchesLoaded().catch(() => {});
+    seedNextToppersFromSnapshotIfEmpty();
   }
 
   if (trimmed && /^\d{1,10}$/.test(trimmed)) {
@@ -297,7 +299,9 @@ export function createApiApp(): Express {
 
   app.get('/api/categories', async (_req, res) => {
     try {
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
       await ensureInitialNextToppersBatchesLoaded().catch(() => {});
+      seedNextToppersFromSnapshotIfEmpty();
       const rows = db
         .prepare(
           'SELECT id, label, icon, sort_order FROM categories WHERE source_provider = ? ORDER BY sort_order ASC, label ASC'
@@ -319,11 +323,17 @@ export function createApiApp(): Express {
 
   app.get('/api/batches', async (req, res) => {
     try {
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
       const category = String(req.query.category || 'all');
       const q = String(req.query.q || '');
       const page = parseBoundedInt(req.query.page, 1, 1, 100_000);
       const limit = parseBoundedInt(req.query.limit, 20, 1, 100);
-      res.json(await queryNextToppersBatches(category, q, page, limit, req.query.cursor));
+      const payload = await queryNextToppersBatches(category, q, page, limit, req.query.cursor);
+      if (category.trim().toLowerCase() === 'all' && !q.trim() && payload.total === 0) {
+        res.status(503).json({ success: false, message: 'Batch catalog temporarily unavailable. Please retry.' });
+        return;
+      }
+      res.json(payload);
     } catch {
       res.status(500).json({ success: false, message: 'Failed to load batches.' });
     }
@@ -331,6 +341,7 @@ export function createApiApp(): Express {
 
   app.get('/api/batches/search', async (req, res) => {
     try {
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
       const category = String(req.query.category || 'all');
       const q = String(req.query.q || '');
       const page = parseBoundedInt(req.query.page, 1, 1, 100_000);
@@ -343,6 +354,7 @@ export function createApiApp(): Express {
 
   app.get('/api/batches/category/:category', async (req, res) => {
     try {
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
       const category = String(req.params.category || 'all');
       const q = String(req.query.q || '');
       const page = parseBoundedInt(req.query.page, 1, 1, 100_000);

@@ -9,6 +9,7 @@ import {
   syncLectureNotesUrlsForChapter,
   syncSubjectLectureCount,
 } from './db.ts';
+import { NT_SEED_BATCHES, NT_SEED_CATEGORIES } from './ntSeedCatalog.ts';
 
 export const NT_PORTAL_URL = 'https://nt.nextmateofficial.xyz';
 export const NT_API_BASE = process.env.NEXTTOPPERS_API_BASE || 'https://nextopers.vercel.app/api';
@@ -581,13 +582,66 @@ export function upsertNextToppersBatchesToDb(rawBatches: any[]): {
 let lastCatalogCheckAt = 0;
 let inFlightInitialBatches: Promise<void> | null = null;
 
+export function seedNextToppersFromSnapshotIfEmpty(): boolean {
+  const row = db
+    .prepare(`SELECT COUNT(*) AS cnt FROM batches WHERE source_provider = ?`)
+    .get(NT_PROVIDER) as { cnt: number };
+  if ((row?.cnt ?? 0) > 0) return false;
+
+  const insertCat = db.prepare(`
+    INSERT OR IGNORE INTO categories (id, label, icon, sort_order, source_provider)
+    VALUES (?, ?, ?, ?, ?)
+  `);
+  const insertBatch = db.prepare(`
+    INSERT OR IGNORE INTO batches (
+      id, title, description, category, exam_json, image,
+      start_date, end_date, price, discount_price, action_label,
+      timetable_json, sort_order, marco_synced, source_provider, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+  `);
+
+  runInTransaction(() => {
+    for (const c of NT_SEED_CATEGORIES) {
+      insertCat.run(c.id, c.label, c.icon, c.sort_order, NT_PROVIDER);
+    }
+    for (const b of NT_SEED_BATCHES) {
+      insertBatch.run(
+        b.id,
+        b.title,
+        b.description,
+        b.category,
+        b.exam_json,
+        b.image,
+        b.start_date,
+        b.end_date,
+        b.price,
+        b.discount_price,
+        b.action_label,
+        b.timetable_json,
+        b.sort_order,
+        NT_PROVIDER,
+        b.created_at,
+        b.updated_at
+      );
+    }
+  });
+
+  return true;
+}
+
 export async function ensureInitialNextToppersBatchesLoaded(force = false): Promise<void> {
+  const isServerless = Boolean(process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME);
   const row = db
     .prepare(`SELECT COUNT(*) AS cnt FROM batches WHERE source_provider = ?`)
     .get(NT_PROVIDER) as { cnt: number };
   const existingCount = row?.cnt ?? 0;
 
   if (!force && existingCount > 0) {
+    // In serverless environments (Vercel), never block catalog responses on upstream refresh
+    // when batches are already present in SQLite; cached batches serve in <15ms and avoid timeouts/locks.
+    if (isServerless) {
+      return;
+    }
     if (lastCatalogCheckAt === 0) {
       try {
         const syncRow = db
@@ -612,27 +666,41 @@ export async function ensureInitialNextToppersBatchesLoaded(force = false): Prom
   }
 
   inFlightInitialBatches = (async () => {
-    const res = await fetchAllNextToppersBatches();
-    if (res.ok && res.batches.length > 0) {
-      upsertNextToppersBatchesToDb(res.batches);
-      lastCatalogCheckAt = Date.now();
-      try {
-        db.prepare(
-          `UPDATE sync_state SET last_success_at = ?, source_available = 1 WHERE id = 'auto_sync'`
-        ).run(lastCatalogCheckAt);
-      } catch {
-        // Ignore sync_state write failure
+    try {
+      const fetchPromise = fetchAllNextToppersBatches();
+      const res = isServerless
+        ? await Promise.race([
+            fetchPromise,
+            new Promise<{ ok: boolean; rateLimited: boolean; batches: any[] }>((resolve) =>
+              setTimeout(() => resolve({ ok: false, rateLimited: false, batches: [] }), 4500)
+            ),
+          ])
+        : await fetchPromise;
+
+      if (res.ok && res.batches.length > 0) {
+        upsertNextToppersBatchesToDb(res.batches);
+        lastCatalogCheckAt = Date.now();
+        try {
+          db.prepare(
+            `UPDATE sync_state SET last_success_at = ?, source_available = 1 WHERE id = 'auto_sync'`
+          ).run(lastCatalogCheckAt);
+        } catch {
+          // Ignore sync_state write failure
+        }
       }
+    } catch {
+      // Upstream fetch failed; fall through to snapshot fallback if DB is still empty
+    } finally {
+      seedNextToppersFromSnapshotIfEmpty();
     }
   })().finally(() => {
     inFlightInitialBatches = null;
   });
 
   if (!force && existingCount > 0) {
-    // Serve cached batches within 2.5s budget on serverless cold starts so upstream delays never break loading
     await Promise.race([
       inFlightInitialBatches,
-      new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+      new Promise<void>((resolve) => setTimeout(resolve, 1500)),
     ]);
     return;
   }

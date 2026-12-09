@@ -9,24 +9,23 @@ type VercelRequest = IncomingMessage & {
 export default function vercelApiHandler(req: VercelRequest, res: ServerResponse) {
   let rawUrl = req.url || '/api';
 
-  // Normalize path in case platform routing strips /api or forwards catch-all slug query
-  if (!rawUrl.startsWith('/api')) {
-    rawUrl = `/api${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
-  }
-
-  const qIdx = rawUrl.indexOf('?');
-  const pathPart = qIdx >= 0 ? rawUrl.slice(0, qIdx) : rawUrl;
-  const queryPart = qIdx >= 0 ? rawUrl.slice(qIdx) : '';
-
-  if (pathPart === '/api' || pathPart === '/api/' || pathPart === '/api/[...slug]') {
-    const slugParam = req.query?.slug ?? req.query?.['...slug'];
-    const segments = Array.isArray(slugParam)
-      ? slugParam.filter(Boolean)
-      : typeof slugParam === 'string' && slugParam
-      ? slugParam.split('/').filter(Boolean)
-      : [];
-    if (segments.length > 0) {
-      rawUrl = `/api/${segments.join('/')}${queryPart}`;
+  // Reconstruct original /api/* path when rewritten via vercel.json (?__nt_path=...)
+  try {
+    const parsed = new URL(rawUrl, 'http://localhost');
+    const ntPath = parsed.searchParams.get('__nt_path');
+    if (ntPath !== null) {
+      parsed.searchParams.delete('__nt_path');
+      const cleanPath = ntPath.replace(/^\/+/, '');
+      const qs = parsed.searchParams.toString();
+      rawUrl = `/api${cleanPath ? `/${cleanPath}` : ''}${qs ? `?${qs}` : ''}`;
+    } else if (!parsed.pathname.startsWith('/api')) {
+      rawUrl = `/api${parsed.pathname.startsWith('/') ? '' : '/'}${parsed.pathname}${parsed.search}`;
+    } else if (parsed.pathname === '/api/index') {
+      rawUrl = `/api${parsed.search}`;
+    }
+  } catch {
+    if (!rawUrl.startsWith('/api')) {
+      rawUrl = `/api${rawUrl.startsWith('/') ? '' : '/'}${rawUrl}`;
     }
   }
 

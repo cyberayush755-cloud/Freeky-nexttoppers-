@@ -28,6 +28,8 @@ export default function HomePage({ searchQuery, setSearchQuery }: HomePageProps)
   const [categories, setCategories] = useState<Category[]>([{ id: 'all', label: 'All', icon: 'apps' }]);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [fetchError, setFetchError] = useState<string>('');
+  const [retryNonce, setRetryNonce] = useState<number>(0);
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
   const [loadMoreError, setLoadMoreError] = useState<string>('');
   const [hasMore, setHasMore] = useState<boolean>(false);
@@ -39,6 +41,7 @@ export default function HomePage({ searchQuery, setSearchQuery }: HomePageProps)
   const inFlightLoadMoreRef = useRef<boolean>(false);
   const loadMoreAbortRef = useRef<AbortController | null>(null);
   const filterKeyRef = useRef<string>(`${initialCategory}::`);
+  const requestSeqRef = useRef<number>(0);
   const lastHandledTickRef = useRef<number>(dataUpdatedTick);
 
   useEffect(() => {
@@ -48,11 +51,33 @@ export default function HomePage({ searchQuery, setSearchQuery }: HomePageProps)
   useEffect(() => {
     let active = true;
     (async () => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch('/api/categories', { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          if (active && json?.success && Array.isArray(json.data) && json.data.length > 0) {
+            setCategories([{ id: 'all', label: 'All', icon: 'apps' }, ...json.data]);
+            try {
+              localStorage.setItem('freeky_home_categories_v1', JSON.stringify(json.data));
+            } catch {
+              // Ignore storage quota errors
+            }
+            return;
+          }
+          throw new Error('Empty categories');
+        } catch {
+          if (!active) return;
+          if (attempt === 0) {
+            await new Promise((r) => setTimeout(r, 400));
+          }
+        }
+      }
+      if (!active) return;
       try {
-        const res = await fetch('/api/categories');
-        const json = await res.json();
-        if (active && json?.success && Array.isArray(json.data)) {
-          setCategories([{ id: 'all', label: 'All', icon: 'apps' }, ...json.data]);
+        const cached = JSON.parse(localStorage.getItem('freeky_home_categories_v1') || '[]');
+        if (Array.isArray(cached) && cached.length > 0) {
+          setCategories([{ id: 'all', label: 'All', icon: 'apps' }, ...cached]);
         }
       } catch {
         // Keep default 'All' category
@@ -61,13 +86,15 @@ export default function HomePage({ searchQuery, setSearchQuery }: HomePageProps)
     return () => {
       active = false;
     };
-  }, []);
+  }, [retryNonce]);
 
-  // Initial batch loading (kept identical to original page=1 load)
+  // Initial batch loading with sequence guard, retry backoff, and safe fallback on error
   useEffect(() => {
     const controller = new AbortController();
+    const seq = ++requestSeqRef.current;
     const trimmedSearch = searchQuery.trim();
     const currentFilterKey = `${selectedCategory}::${trimmedSearch}`;
+    const isUnfilteredAll = selectedCategory === 'all' && !trimmedSearch;
     filterKeyRef.current = currentFilterKey;
 
     if (loadMoreAbortRef.current) {
@@ -82,6 +109,7 @@ export default function HomePage({ searchQuery, setSearchQuery }: HomePageProps)
 
     setBatches([]);
     setLoading(true);
+    setFetchError('');
     setLoadingMore(false);
     setLoadMoreError('');
     setHasMore(false);
@@ -94,36 +122,88 @@ export default function HomePage({ searchQuery, setSearchQuery }: HomePageProps)
         limit: String(PAGE_LIMIT),
       });
       const url = `/api/batches?${params.toString()}`;
+      const retryDelays = [350, 900];
+      let loaded = false;
 
-      for (let attempt = 0; attempt < 2; attempt++) {
+      for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const res = await fetch(url, { signal: controller.signal });
+          const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
           if (!res.ok) {
             throw new Error(`HTTP ${res.status}`);
           }
           const json = await res.json();
-          if (!controller.signal.aborted && json?.success && Array.isArray(json.data)) {
-            setBatches(json.data);
-            const totalCount = Number(json.total ?? json.data.length);
-            const totalPages = Number(json.totalPages ?? Math.max(1, Math.ceil(totalCount / PAGE_LIMIT)));
-            setTotal(totalCount);
-            nextCursorRef.current = typeof json.nextCursor === 'string' && json.nextCursor ? json.nextCursor : null;
-            nextPageRef.current = 2;
-            setHasMore(Boolean(json.hasMore ?? (1 < totalPages && json.data.length > 0)));
-            break;
+          if (controller.signal.aborted || requestSeqRef.current !== seq) {
+            return;
           }
-          throw new Error('Invalid batch response');
+          if (!json?.success || !Array.isArray(json.data)) {
+            throw new Error('Invalid batch response');
+          }
+          if (isUnfilteredAll && json.data.length === 0) {
+            throw new Error('Empty unfiltered batch catalog');
+          }
+
+          setBatches(json.data);
+          const totalCount = Number(json.total ?? json.data.length);
+          const totalPages = Number(json.totalPages ?? Math.max(1, Math.ceil(totalCount / PAGE_LIMIT)));
+          setTotal(totalCount);
+          nextCursorRef.current = typeof json.nextCursor === 'string' && json.nextCursor ? json.nextCursor : null;
+          nextPageRef.current = 2;
+          const more = Boolean(json.hasMore ?? (1 < totalPages && json.data.length > 0));
+          setHasMore(more);
+
+          if (isUnfilteredAll && json.data.length > 0) {
+            try {
+              localStorage.setItem(
+                'freeky_home_catalog_v1',
+                JSON.stringify({
+                  data: json.data,
+                  total: totalCount,
+                  hasMore: more,
+                  nextCursor: nextCursorRef.current,
+                })
+              );
+            } catch {
+              // Ignore storage quota errors
+            }
+          }
+          loaded = true;
+          break;
         } catch (err: any) {
-          if (err?.name === 'AbortError' || controller.signal.aborted) {
-            break;
+          if (err?.name === 'AbortError' || controller.signal.aborted || requestSeqRef.current !== seq) {
+            return;
           }
-          if (attempt === 0) {
-            await new Promise((r) => setTimeout(r, 400));
+          if (attempt < retryDelays.length) {
+            await new Promise((r) => setTimeout(r, retryDelays[attempt]));
           }
         }
       }
 
-      if (!controller.signal.aborted) {
+      if (!loaded && !controller.signal.aborted && requestSeqRef.current === seq) {
+        let restoredFromCache = false;
+        if (isUnfilteredAll) {
+          try {
+            const cachedRaw = localStorage.getItem('freeky_home_catalog_v1');
+            if (cachedRaw) {
+              const cached = JSON.parse(cachedRaw);
+              if (Array.isArray(cached?.data) && cached.data.length > 0) {
+                setBatches(cached.data);
+                setTotal(Number(cached.total ?? cached.data.length));
+                nextCursorRef.current =
+                  typeof cached.nextCursor === 'string' && cached.nextCursor ? cached.nextCursor : null;
+                setHasMore(Boolean(cached.hasMore));
+                restoredFromCache = true;
+              }
+            }
+          } catch {
+            // Ignore malformed local cache
+          }
+        }
+        if (!restoredFromCache) {
+          setFetchError('Unable to load batches right now. Please try again.');
+        }
+      }
+
+      if (!controller.signal.aborted && requestSeqRef.current === seq) {
         setLoading(false);
       }
     }, delay);
@@ -132,9 +212,9 @@ export default function HomePage({ searchQuery, setSearchQuery }: HomePageProps)
       controller.abort();
       clearTimeout(timer);
     };
-  }, [selectedCategory, searchQuery]);
+  }, [selectedCategory, searchQuery, retryNonce]);
 
-  // Silent background sync update: only runs when dataUpdatedTick changes, never truncating loaded batches
+  // Silent background sync update: only runs when dataUpdatedTick changes, never clearing existing batches
   useEffect(() => {
     if (dataUpdatedTick === 0 || dataUpdatedTick === lastHandledTickRef.current) return;
     lastHandledTickRef.current = dataUpdatedTick;
@@ -149,10 +229,16 @@ export default function HomePage({ searchQuery, setSearchQuery }: HomePageProps)
           page: '1',
           limit: String(PAGE_LIMIT),
         });
-        const res = await fetch(`/api/batches?${params.toString()}`);
+        const res = await fetch(`/api/batches?${params.toString()}`, { cache: 'no-store' });
         if (!res.ok) return;
         const json = await res.json();
-        if (active && filterKeyRef.current === expectedKey && json?.success && Array.isArray(json.data)) {
+        if (
+          active &&
+          filterKeyRef.current === expectedKey &&
+          json?.success &&
+          Array.isArray(json.data) &&
+          json.data.length > 0
+        ) {
           const totalCount = Number(json.total ?? 0);
           setTotal(totalCount);
           setBatches((prev) => {
@@ -441,6 +527,18 @@ export default function HomePage({ searchQuery, setSearchQuery }: HomePageProps)
             </>
           )}
         </>
+      ) : fetchError ? (
+        <div className="mm-empty-container">
+          <h3 className="mm-empty-title">Unable to load batches right now.</h3>
+          <p className="mm-empty-text">{fetchError}</p>
+          <button
+            type="button"
+            className="mm-btn-primary"
+            onClick={() => setRetryNonce((n) => n + 1)}
+          >
+            Retry Loading Batches
+          </button>
+        </div>
       ) : (
         <div className="mm-empty-container">
           <h3 className="mm-empty-title">No batches found matching your criteria.</h3>

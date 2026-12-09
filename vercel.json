@@ -4,11 +4,15 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/**/*.ts": {
+    "api/index.ts": {
       "includeFiles": "data/muftukmall.db"
     }
   },
   "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index?__nt_path=$1"
+    },
     {
       "source": "/((?!api(?:/|$)|assets/|.*\\..*).*)",
       "destination": "/index.html"

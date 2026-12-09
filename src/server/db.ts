@@ -53,13 +53,14 @@ function resolveDatabasePath(): string {
   return tmpDbPath;
 }
 
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME);
 const DB_PATH = resolveDatabasePath();
 export const db = new DatabaseSync(DB_PATH);
 
 db.exec('PRAGMA busy_timeout = 5000;');
 db.exec('PRAGMA journal_mode = DELETE;');
 db.exec('PRAGMA foreign_keys = ON;');
-db.exec('PRAGMA synchronous = FULL;');
+db.exec(IS_SERVERLESS ? 'PRAGMA synchronous = NORMAL;' : 'PRAGMA synchronous = FULL;');
 
 export const FREEKY_STUDY_BANNER_PATH =
   '/assets/aistudio/file_00000000957481faad4563203b4d3e86_bc7bb6b0.png';
@@ -363,103 +364,108 @@ db.exec(`
   db.exec(`CREATE INDEX IF NOT EXISTS idx_contents_chapter_type ON contents(chapter_id, content_type);`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_live_batch_day ON live_schedules(batch_id, schedule_day, sort_order ASC);`);
 
-  // Clean up legacy civicswallah / studymonkeyx rows and placeholder chapter URLs on Notes/Dpps
-  db.exec(`
-    DELETE FROM notifications WHERE id = 'notif_live_import' OR LOWER(action_button_link) LIKE '%civicswallah%' OR LOWER(message) LIKE '%civicswallah%';
-    UPDATE notifications SET action_button_link = 'https://t.me/Pwbypassstudy' WHERE LOWER(action_button_link) LIKE '%t.me/muftuk_mall%';
-    UPDATE subjects SET source_url = '' WHERE LOWER(source_url) LIKE '%civicswallah%';
-    UPDATE chapters SET source_url = '' WHERE LOWER(source_url) LIKE '%civicswallah%';
-    UPDATE contents
-    SET destination_url = '', notes_url = ''
-    WHERE content_type IN ('Notes', 'Dpps')
-      AND (
-        LOWER(destination_url) LIKE '%/#contents/%'
-        OR LOWER(destination_url) LIKE '%/#batches%'
-        OR LOWER(destination_url) LIKE '%/#subject/%'
-        OR LOWER(destination_url) LIKE '%/#topic/%'
-        OR LOWER(destination_url) LIKE '%/play.php%'
-      );
-    UPDATE contents
-    SET notes_url = ''
-    WHERE LOWER(notes_url) LIKE '%/#contents/%'
-      OR LOWER(notes_url) LIKE '%/#batches%'
-      OR LOWER(notes_url) LIKE '%/#subject/%'
-      OR LOWER(notes_url) LIKE '%/#topic/%'
-      OR LOWER(notes_url) LIKE '%/play.php%';
-    UPDATE contents
-    SET notes_url = destination_url
-    WHERE content_type = 'Notes'
-      AND destination_url != ''
-      AND notes_url = '';
-  `);
-
-  const hasLegacyStudyMonkey = Boolean(
-    db.prepare(`SELECT 1 FROM contents WHERE LOWER(destination_url) LIKE '%studymonkeyx%' LIMIT 1`).get() ||
-      db.prepare(`SELECT 1 FROM subjects WHERE LOWER(source_url) LIKE '%studymonkeyx%' LIMIT 1`).get() ||
-      db.prepare(`SELECT 1 FROM chapters WHERE LOWER(source_url) LIKE '%studymonkeyx%' LIMIT 1`).get()
-  );
-  if (hasLegacyStudyMonkey) {
+  const verRow = db.prepare('PRAGMA user_version').get() as { user_version?: number } | undefined;
+  if ((verRow?.user_version ?? 0) < 1) {
+    // Clean up legacy civicswallah / studymonkeyx rows and placeholder chapter URLs on Notes/Dpps
     db.exec(`
-      DELETE FROM chapter_content_sync;
-      DELETE FROM subject_chapter_sync;
-      DELETE FROM batch_subject_sync;
-      DELETE FROM contents WHERE LOWER(destination_url) LIKE '%studymonkeyx%';
-      DELETE FROM chapters WHERE LOWER(source_url) LIKE '%studymonkeyx%';
-      DELETE FROM subjects WHERE LOWER(source_url) LIKE '%studymonkeyx%';
+      DELETE FROM notifications WHERE id = 'notif_live_import' OR LOWER(action_button_link) LIKE '%civicswallah%' OR LOWER(message) LIKE '%civicswallah%';
+      UPDATE notifications SET action_button_link = 'https://t.me/Pwbypassstudy' WHERE LOWER(action_button_link) LIKE '%t.me/muftuk_mall%';
+      UPDATE subjects SET source_url = '' WHERE LOWER(source_url) LIKE '%civicswallah%';
+      UPDATE chapters SET source_url = '' WHERE LOWER(source_url) LIKE '%civicswallah%';
+      UPDATE contents
+      SET destination_url = '', notes_url = ''
+      WHERE content_type IN ('Notes', 'Dpps')
+        AND (
+          LOWER(destination_url) LIKE '%/#contents/%'
+          OR LOWER(destination_url) LIKE '%/#batches%'
+          OR LOWER(destination_url) LIKE '%/#subject/%'
+          OR LOWER(destination_url) LIKE '%/#topic/%'
+          OR LOWER(destination_url) LIKE '%/play.php%'
+        );
+      UPDATE contents
+      SET notes_url = ''
+      WHERE LOWER(notes_url) LIKE '%/#contents/%'
+        OR LOWER(notes_url) LIKE '%/#batches%'
+        OR LOWER(notes_url) LIKE '%/#subject/%'
+        OR LOWER(notes_url) LIKE '%/#topic/%'
+        OR LOWER(notes_url) LIKE '%/play.php%';
+      UPDATE contents
+      SET notes_url = destination_url
+      WHERE content_type = 'Notes'
+        AND destination_url != ''
+        AND notes_url = '';
     `);
-  }
 
-  const staleLectureChapters = db
-    .prepare(
-      `SELECT DISTINCT chapter_id FROM contents
-       WHERE content_type = 'Lectures'
-         AND LOWER(destination_url) LIKE '%vidcloud.eu.org%'
-         AND LOWER(destination_url) NOT LIKE '%vidcloud.eu.org/play.php?%'`
-    )
-    .all() as Array<{ chapter_id: string }>;
-  if (staleLectureChapters.length > 0) {
-    const delSync = db.prepare(`DELETE FROM chapter_content_sync WHERE chapter_id = ?`);
-    const delBad = db.prepare(
-      `DELETE FROM contents WHERE chapter_id = ? AND content_type = 'Lectures'
-         AND LOWER(destination_url) LIKE '%vidcloud.eu.org%'
-         AND LOWER(destination_url) NOT LIKE '%vidcloud.eu.org/play.php?%'`
+    const hasLegacyStudyMonkey = Boolean(
+      db.prepare(`SELECT 1 FROM contents WHERE LOWER(destination_url) LIKE '%studymonkeyx%' LIMIT 1`).get() ||
+        db.prepare(`SELECT 1 FROM subjects WHERE LOWER(source_url) LIKE '%studymonkeyx%' LIMIT 1`).get() ||
+        db.prepare(`SELECT 1 FROM chapters WHERE LOWER(source_url) LIKE '%studymonkeyx%' LIMIT 1`).get()
     );
-    for (const row of staleLectureChapters) {
-      delSync.run(row.chapter_id);
-      delBad.run(row.chapter_id);
+    if (hasLegacyStudyMonkey) {
+      db.exec(`
+        DELETE FROM chapter_content_sync;
+        DELETE FROM subject_chapter_sync;
+        DELETE FROM batch_subject_sync;
+        DELETE FROM contents WHERE LOWER(destination_url) LIKE '%studymonkeyx%';
+        DELETE FROM chapters WHERE LOWER(source_url) LIKE '%studymonkeyx%';
+        DELETE FROM subjects WHERE LOWER(source_url) LIKE '%studymonkeyx%';
+      `);
     }
-  }
 
-  // Remove stale Study Koala live schedule rows so live tabs never serve legacy Study Koala destinations
-  db.exec(`
-    DELETE FROM live_schedules
-    WHERE source_provider = 'studykoala'
-       OR LOWER(destination_url) LIKE '%pw-studykoala.ai.studio%';
-    DELETE FROM batch_live_sync
-    WHERE source_provider = 'studykoala';
-    UPDATE subjects SET source_url = '' WHERE LOWER(source_url) LIKE '%pw-studykoala.ai.studio%';
-    UPDATE chapters SET source_url = '' WHERE LOWER(source_url) LIKE '%pw-studykoala.ai.studio%';
-  `);
-
-  // Replace old PW-MARCO promotional banner URLs with the FREEKY STUDY banner
-  const updateBannerSql = (table: string) =>
-    db
+    const staleLectureChapters = db
       .prepare(
-        `UPDATE ${table}
-         SET image = ?
-         WHERE LOWER(image) LIKE '%8d1c8211a64b48d531d3d091%'
-            OR LOWER(image) LIKE '%yt0v1fcc%'
-            OR LOWER(image) LIKE '%pw-marco%'
-            OR LOWER(image) LIKE '%pwmarco%'
-            OR LOWER(image) LIKE '%official_marco%'`
+        `SELECT DISTINCT chapter_id FROM contents
+         WHERE content_type = 'Lectures'
+           AND LOWER(destination_url) LIKE '%vidcloud.eu.org%'
+           AND LOWER(destination_url) NOT LIKE '%vidcloud.eu.org/play.php?%'`
       )
-      .run(FREEKY_STUDY_BANNER_PATH);
+      .all() as Array<{ chapter_id: string }>;
+    if (staleLectureChapters.length > 0) {
+      const delSync = db.prepare(`DELETE FROM chapter_content_sync WHERE chapter_id = ?`);
+      const delBad = db.prepare(
+        `DELETE FROM contents WHERE chapter_id = ? AND content_type = 'Lectures'
+           AND LOWER(destination_url) LIKE '%vidcloud.eu.org%'
+           AND LOWER(destination_url) NOT LIKE '%vidcloud.eu.org/play.php?%'`
+      );
+      for (const row of staleLectureChapters) {
+        delSync.run(row.chapter_id);
+        delBad.run(row.chapter_id);
+      }
+    }
 
-  updateBannerSql('batches');
-  updateBannerSql('subjects');
-  updateBannerSql('contents');
-  updateBannerSql('live_schedules');
-  updateBannerSql('notifications');
+    // Remove stale Study Koala live schedule rows so live tabs never serve legacy Study Koala destinations
+    db.exec(`
+      DELETE FROM live_schedules
+      WHERE source_provider = 'studykoala'
+         OR LOWER(destination_url) LIKE '%pw-studykoala.ai.studio%';
+      DELETE FROM batch_live_sync
+      WHERE source_provider = 'studykoala';
+      UPDATE subjects SET source_url = '' WHERE LOWER(source_url) LIKE '%pw-studykoala.ai.studio%';
+      UPDATE chapters SET source_url = '' WHERE LOWER(source_url) LIKE '%pw-studykoala.ai.studio%';
+    `);
+
+    // Replace old PW-MARCO promotional banner URLs with the FREEKY STUDY banner
+    const updateBannerSql = (table: string) =>
+      db
+        .prepare(
+          `UPDATE ${table}
+           SET image = ?
+           WHERE LOWER(image) LIKE '%8d1c8211a64b48d531d3d091%'
+              OR LOWER(image) LIKE '%yt0v1fcc%'
+              OR LOWER(image) LIKE '%pw-marco%'
+              OR LOWER(image) LIKE '%pwmarco%'
+              OR LOWER(image) LIKE '%official_marco%'`
+        )
+        .run(FREEKY_STUDY_BANNER_PATH);
+
+    updateBannerSql('batches');
+    updateBannerSql('subjects');
+    updateBannerSql('contents');
+    updateBannerSql('live_schedules');
+    updateBannerSql('notifications');
+
+    db.exec('PRAGMA user_version = 1;');
+  }
 }
 
 export function clearCatalogData(): void {
