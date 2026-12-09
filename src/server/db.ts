@@ -27,10 +27,21 @@ function resolveDatabasePath(): string {
   fs.mkdirSync(tmpDataDir, { recursive: true });
   const tmpDbPath = path.join(tmpDataDir, 'muftukmall.db');
 
-  if (!fs.existsSync(tmpDbPath)) {
+  let needsCopy = !fs.existsSync(tmpDbPath);
+  if (!needsCopy) {
+    try {
+      needsCopy = fs.statSync(tmpDbPath).size < 100_000;
+    } catch {
+      needsCopy = true;
+    }
+  }
+
+  if (needsCopy) {
     const candidateSources = [
       localDbPath,
       path.resolve('/var/task/data/muftukmall.db'),
+      path.resolve(import.meta.dirname, '../../data/muftukmall.db'),
+      path.resolve(import.meta.dirname, '../data/muftukmall.db'),
     ];
     for (const src of candidateSources) {
       if (fs.existsSync(src)) {

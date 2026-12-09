@@ -102,7 +102,7 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//1213367_161_Harshita%20time%20table%209%20%26%2010%20%282%29.jpg\",\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//2142529_161_Harshita%20time%20table%209%20%26%2010%20%283%29.jpg\"]",
     "sort_order": 1,
     "created_at": 1796828399583,
-    "updated_at": 1796836322720
+    "updated_at": 1796837524024
   },
   {
     "id": "101",
@@ -334,13 +334,13 @@ export const NT_SEED_BATCHES = [
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/498047_125_Commerce%20Prarambh%202.0%20Batch%20Class%2011th%20App%20Banners.jpg",
     "start_date": "2026-02-08T18:30:00.000Z",
     "end_date": "2027-04-02T18:29:59.000Z",
-    "price": "₹3499",
+    "price": "FREE",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
     "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//5054730_151_WhatsApp%20Image%202026-11-12%20at%201.48.54%20PM.jpeg\",\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//2861675_151_WhatsApp%20Image%202026-11-12%20at%201.48.50%20PM.jpeg\"]",
     "sort_order": 15,
     "created_at": 1796828399583,
-    "updated_at": 1796836318567
+    "updated_at": 1796836389495
   },
   {
     "id": "109",
@@ -351,13 +351,13 @@ export const NT_SEED_BATCHES = [
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/6568182_125_Humanites%20Prarambh%202.0%20Batch%20Class%2011th%20App%20Banners.jpg",
     "start_date": "2026-02-08T18:30:00.000Z",
     "end_date": "2027-07-13T18:30:00.000Z",
-    "price": "₹3499",
+    "price": "FREE",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
     "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//6993177_151_WhatsApp%20Image%202026-10-29%20at%202.01.57%20PM.jpeg\"]",
     "sort_order": 16,
     "created_at": 1796828399583,
-    "updated_at": 1796836341973
+    "updated_at": 1796836389495
   },
   {
     "id": "112",
@@ -368,171 +368,171 @@ export const NT_SEED_BATCHES = [
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/5976277_125_Science%20Prarambh%202.0%20Plus%20Batch%20Class%2011th%20App%20Banners.jpg",
     "start_date": "2026-02-08T18:30:00.000Z",
     "end_date": "2027-07-01T18:29:59.000Z",
-    "price": "₹4999",
+    "price": "FREE",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
     "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//565724_151_WhatsApp%20Image%202026-12-08%20at%2010.47.37%20AM.jpeg\",\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//840110_151_WhatsApp%20Image%202026-12-08%20at%2010.47.37%20AM.jpeg\"]",
     "sort_order": 17,
     "created_at": 1796828399583,
-    "updated_at": 1796836367249
+    "updated_at": 1796836389495
   },
   {
     "id": "110",
     "title": "Commerce 11th - PRARAMBH PLUS 2.0 ( 2026-27)",
-    "description": "Class 11 · Commerce",
+    "description": "PRARAMBH Plus Class 11th Commerce – A Year-Long Live Interactive Course designed to help you excel in your Class 11 Exams (2026–27). We will cover Accounts, Economics, Business Studies, Applied Maths/Core Maths, and English/Hindi for Class 11 Commerce students. All classes will be conducted live and interactively . If you miss any session, recordings will be available on the Next Toppers App . Classes will be scheduled according to your school timings for your convenience. There will be 2 classes per day , each of 1 to 1.5 hours . A 45-day Crash Course (Nirbhay 2026–27) is included in this bat",
     "category": "class-11",
     "exam_json": "[\"Class 11\",\"Commerce\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/5668039_125_Commerce%20Prarambh%202.0%20Plus%20Batch%20Class%2011th%20App%20Banners.jpg",
-    "start_date": "",
-    "end_date": "",
+    "start_date": "2026-02-08T18:30:00.000Z",
+    "end_date": "2027-04-30T18:30:00.000Z",
     "price": "FREE",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//6781983_151_WhatsApp%20Image%202026-12-08%20at%2010.46.40%20AM.jpeg\"]",
     "sort_order": 18,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796836530624
   },
   {
     "id": "111",
     "title": "Humanities 11th - PRARAMBH PLUS  2.0 ( 2026-27)",
-    "description": "Class 11 · Humanities",
+    "description": "PRARAMBH Plus Class 11th Humanities – A Year-Long Live Interactive Course designed to help you excel in your Class 11 Exams (2026–27). We will cover History, Political Science, Geography, Economics, Applied Maths/Core Maths, Physical Education, Sociology, Psychology , English & Hindi for Class 11 Humanities students. All classes will be conducted live and interactively . If you miss any session, recordings will be available on the Next Toppers App . Classes will be scheduled according to your school timings for your convenience. There will be 2 classes per day , each of 1 to 1.5 hours . A 45-d",
     "category": "class-11",
     "exam_json": "[\"Class 11\",\"Humanities\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/5345603_125_Humanities%20Prarambh%202.0%20Plus%20Batch%20Class%2011th%20App%20Banners.jpg",
-    "start_date": "",
-    "end_date": "",
+    "start_date": "2026-02-08T18:30:00.000Z",
+    "end_date": "2027-05-18T18:30:00.000Z",
     "price": "FREE",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//4327043_151_WhatsApp%20Image%202026-12-08%20at%2010.46.12%20AM.jpeg\",\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//6274344_151_WhatsApp%20Image%202026-12-08%20at%2010.46.12%20AM.jpeg\"]",
     "sort_order": 19,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796836603303
   },
   {
     "id": "104",
     "title": "SCIENCE (PCMB) 12TH - PRARAMBH PRO 2026-27",
-    "description": "Class 12 · Science",
+    "description": "PRARAMBH PRO – Class 12th Science (Batch 2026–27) A complete 1-year course to help you prepare for Class 12 Board Exams (2026–27) & CUET UG 2027 with strong concepts and regular practice. What You Will Get: Live Interactive Classes of Physics, Chemistry, Maths, Biology, Physical Education, English & Hindi . CUET Batch 2027 Preparation – Along with Boards preparation, you will also get CUET 2027 preparation (Domain Subjects + English + GAT – General Test). For CUET: Both LIVE + Recorded Lectures will be available. This will help you prepare for CUET along with your Class 12 Boards. 2 Classes Da",
     "category": "class-12",
     "exam_json": "[\"Class 12\",\"Science\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/1890800_125_Science%20Prarambh%20Batch%20Class%2012th%20PRO%20App%20Banners.jpg",
-    "start_date": "",
-    "end_date": "",
+    "start_date": "2026-01-21T18:30:00.000Z",
+    "end_date": "2027-03-31T18:30:00.000Z",
     "price": "FREE",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//2248838_151_WhatsApp%20Image%202026-11-02%20at%2010.29.45%20AM.jpeg\"]",
     "sort_order": 20,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796836603303
   },
   {
     "id": "102",
     "title": "COMMERCE 12TH - PRARAMBH PRO 2026-27",
-    "description": "Class 12 · Commerce",
+    "description": "PRARAMBH PRO – Class 12th Commerce (Batch 2026–27) A complete 1-year course to help you prepare for Class 12 Board Exams (2026–27) & CUET UG 2027 with strong concepts and regular practice. What You Will Get: Live Interactive Classes of Accountancy, Economics, Business Studies, Entrepreneurship, Core/Applied Maths, English & Hindi, Physical Education. CUET Batch 2027 Preparation – Along with Boards preparation, you will also get CUET 2027 preparation (Domain Subjects + English + GAT – General Test). For CUET: Both LIVE + Recorded Lectures will be available. This will help you prepare for CUET a",
     "category": "class-12",
     "exam_json": "[\"Class 12\",\"Commerce\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/7402116_125_Commerce%20Prarambh%20Batch%20Class%2012th%20PRO%20App%20Banners.jpg",
-    "start_date": "",
-    "end_date": "",
+    "start_date": "2026-01-21T18:30:00.000Z",
+    "end_date": "2027-03-31T18:30:00.000Z",
     "price": "FREE",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//3336222_151_WhatsApp%20Image%202026-11-12%20at%201.48.52%20PM.jpeg\",\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//4276243_151_WhatsApp%20Image%202026-11-12%20at%201.48.53%20PM.jpeg\"]",
     "sort_order": 21,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796836603303
   },
   {
     "id": "106",
     "title": "HUMANITIES 12TH - PRARAMBH PRO 2026-27",
-    "description": "Class 12 · Humanities",
+    "description": "PRARAMBH PRO – Class 12th Humanities (Batch 2026–27) A complete 1-year course to help you prepare for Class 12 Board Exams (2026–27) & CUET UG 2027 with strong concepts and regular practice. What You Will Get: Live Interactive Classes of Political Science, History, Geography, Economics, Core Maths/Applied Maths, Entrepreneurship, Sociology, Psychology, Physical Education, English & Hindi for Class 12 Humanities students . CUET Batch 2027 Preparation – Along with Boards preparation, you will also get CUET 2027 preparation ( Domain Subjects + English + GAT ). For CUET: Both LIVE + Recorded Lectu",
     "category": "class-12",
     "exam_json": "[\"Class 12\",\"Humanities\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/3207649_125_IMG_5291.jpeg",
-    "start_date": "",
-    "end_date": "",
+    "start_date": "2026-01-21T18:30:00.000Z",
+    "end_date": "2027-05-30T18:30:00.000Z",
     "price": "FREE",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//4331913_151_WhatsApp%20Image%202026-11-02%20at%203.09.50%20PM.jpeg\"]",
     "sort_order": 22,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837122790
   },
   {
     "id": "122",
     "title": "CUET (SCIENCE) 2026-27",
-    "description": "Science · CUET",
+    "description": "Batch Features The complete CUET UG 2026 syllabus will be covered in this batch. Subjects included: Physics, Chemistry, Mathematics, Biology, General Aptitude Test, and English/HIndi . Live lectures will be conducted in Hinglish for better understanding. Classes will be held 6 days a week , with each session lasting 1.5 hours . PDF notes for every class will be provided on the Next Toppers App . Scheduled tests will be conducted as per the planner. Practice Mock Papers will be provided every Sunday. Hindi/GK will be provided in recorded format , so you can study at your own convenience. The co",
     "category": "science",
     "exam_json": "[\"Science\",\"CUET\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/346473_125_Science%20CUET%20Batch%20Class%2012th%20PRO%20App%20Banners.jpg",
-    "start_date": "",
-    "end_date": "",
+    "start_date": "2026-02-15T18:30:01.000Z",
+    "end_date": "2026-06-30T18:29:59.000Z",
     "price": "FREE",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
     "timetable_json": "[]",
     "sort_order": 23,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837193977
   },
   {
     "id": "123",
     "title": "CUET (HUMANITIES) 2026-27",
-    "description": "Humanities · CUET",
+    "description": "The complete CUET UG 2026 syllabus will be covered in this batch. Subjects included: History, Geography, Political Sc., Economics, General Aptitude Test, and English/HIndi . Live lectures will be conducted in Hinglish for better understanding. Classes will be held 6 days a week , with each session lasting 1.5 hours . PDF notes for every class will be provided on the Next Toppers App . Scheduled tests will be conducted as per the planner. Practice Mock Papers will be provided every Sunday. Hindi/GK will be provided in recorded format , so you can study at your own convenience. The course will r",
     "category": "humanities",
     "exam_json": "[\"Humanities\",\"CUET\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/6877813_125_Humanities%20CUET%20Batch%20Class%2012th%20PRO%20App%20Banners.jpg",
-    "start_date": "",
-    "end_date": "",
+    "start_date": "2026-02-15T18:30:01.000Z",
+    "end_date": "2026-06-30T18:29:59.000Z",
     "price": "FREE",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
     "timetable_json": "[]",
     "sort_order": 24,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837193977
   },
   {
     "id": "124",
     "title": "CUET (COMMERCE) 2026-27",
-    "description": "Commerce · CUET",
+    "description": "Batch Features The complete CUET UG 2026 syllabus will be covered in this batch. Subjects included: Accounts, Economics, Business Studies, Core Maths, General Aptitude Test, and English/HIndi . Live lectures will be conducted in Hinglish for better understanding. Classes will be held 6 days a week , with each session lasting 1.5 hours . PDF notes for every class will be provided on the Next Toppers App . Scheduled tests will be conducted as per the planner. Practice Mock Papers will be provided every Sunday. Hindi/GK will be provided in recorded format , so you can study at your own convenienc",
     "category": "commerce",
     "exam_json": "[\"Commerce\",\"CUET\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/721208_125_Commerce%20CUET%20Batch%20Class%2012th%20PRO%20App%20Banners.jpg",
-    "start_date": "",
-    "end_date": "",
+    "start_date": "2026-02-15T18:30:01.000Z",
+    "end_date": "2026-06-30T18:29:59.000Z",
     "price": "FREE",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
     "timetable_json": "[]",
     "sort_order": 25,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837193977
   },
   {
     "id": "197",
     "title": "NIRMAAN : Class 7",
-    "description": "Class 7 · Foundation",
+    "description": "# Class 7 NIRMAAN Welcome to **Class 7 NIRMAAN * 🎉 If you're studying with our *FREE One-Shot videos on the Next Toppers Juniors YouTube channel*, this Course is made especially for you. ### What You'll Get: &bull;⁠ ⁠📄 Chapter-wise PDF Notes &bull;⁠ ⁠📝 Practice Tests &bull;⁠ ⁠✅ Topic-wise MCQs & Assessments &bull;⁠ ⁠📚 Based on the Latest CBSE/NCERT Syllabus &bull;⁠ ⁠🎯 Track your preparation and improve your performance Watch the One-Shot lectures on YouTube and strengthen your learning with notes and tests here on the app. Next Toppers Juniors YT Channel : https://www.youtube.com/@NextTop",
     "category": "class-7",
     "exam_json": "[\"Class 7\",\"Foundation\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/1228199_125_Class%207th%20Nirmann%20Prashant%20Sir%20Banners09-01.png",
-    "start_date": "",
-    "end_date": "",
+    "start_date": "2026-07-13T18:30:01.000Z",
+    "end_date": "2027-07-08T18:29:59.000Z",
     "price": "FREE",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
     "timetable_json": "[]",
     "sort_order": 26,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837520073
   },
   {
     "id": "265",
     "title": "9TH Abhay Batch 2027",
-    "description": "Class 9",
+    "description": "1.⁠ ⁠We'll cover Science, Maths, Social Science, English, Hindi and IT AI for Class 9th students. 2.⁠ ⁠Live lectures will be conducted. In case you miss a session, recordings will be available on the NextToppers App/Website. 3.⁠ ⁠Classes will be scheduled according to your school timings. 4.⁠ ⁠There will be two classes per day, each lasting 1.5 to 2 hours. Exact timings will be shared during the orientation session. 5.⁠ ⁠Every fourth class will be dedicated to doubt-solving. 6.⁠ ⁠A weekly schedule will be provided for your convenience. 7.⁠ ⁠Class notes will be provided in PDF format after each",
     "category": "class-9",
     "exam_json": "[\"Class 9\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/5341042_125_abhay%209th%20banner%20app%202026.png",
@@ -544,12 +544,12 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 27,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837579400
   },
   {
     "id": "249",
     "title": "Science 12th - NIRBHAY PRO (26-27)",
-    "description": "Class 12 · Science",
+    "description": "The Most Fearless, Complete & Score-Boosting Crash Course for Class 12th Boards + CUET 2027 Complete syllabus of Science: Physics, Chemistry, Maths, Biology, Physical Education, English, Hindi, GK, Current Affairs, Logical Reasoning, Analytical Reasoning, Numerical Ability & Quantitative Aptitude for Class 12 Boards + CUET. Boards (Nirbhay) + CUET integrated teaching: Concepts, MCQs & PYQs explained together. PDF notes after every class for Boards + CUET. Regular chapter-wise tests + full syllabus mock tests. Live + Recorded classes of English, Hindi for CUET exam. CUET General Test included: ",
     "category": "class-12",
     "exam_json": "[\"Class 12\",\"Science\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/5778662_161_Class%2012th%20Science%20Plus.png",
@@ -558,15 +558,15 @@ export const NT_SEED_BATCHES = [
     "price": "₹2499",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//5223213_151_WhatsApp%20Image%202026-12-05%20at%205.56.44%20PM.jpeg\"]",
     "sort_order": 28,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837236267
   },
   {
     "id": "248",
     "title": "Commerce 12th - NIRBHAY PRO (26-27)",
-    "description": "Class 12 · Commerce",
+    "description": "The Most Fearless, Complete & Score-Boosting Crash Course for Class 12th Boards + CUET 2027 Complete syllabus of Commerce: Accountancy,Economics,Business Studies,Core/Applied Maths, Entrepreneurship, Physical Education, English, Hindi, GK, Current Affairs, Logical Reasoning, Analytical Reasoning, Numerical Ability & Quantitative Aptitude for Class 12 Boards + CUET. Boards (Nirbhay) + CUET integrated teaching: Concepts, MCQs & PYQs explained together. PDF notes after every class for Boards + CUET. Regular chapter-wise tests + full syllabus mock tests. Live + Recorded classes of English, Hindi, ",
     "category": "class-12",
     "exam_json": "[\"Class 12\",\"Commerce\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/4322557_161_Class%2012th%20Commerce%20Plus.png",
@@ -575,15 +575,15 @@ export const NT_SEED_BATCHES = [
     "price": "₹2499",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//1300961_151_WhatsApp%20Image%202026-12-07%20at%2010.56.56%20AM.jpeg\"]",
     "sort_order": 29,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837237453
   },
   {
     "id": "247",
     "title": "Humanities 12th - NIRBHAY PRO (26-27)",
-    "description": "Class 12 · Humanities",
+    "description": "The Most Fearless, Complete & Score-Boosting Crash Course for Class 12th Boards + CUET 2027 Complete syllabus of Humanities: History, Political Science, Geography, Economics, English, Hindi, Physical Education, Sociology, Psychology, GK, Current Affairs, Logical Reasoning, Analytical Reasoning, Numerical Ability & Quantitative Aptitude for Class 12 Boards + CUET. Boards (Nirbhay) + CUET integrated teaching: Concepts, MCQs & PYQs explained together. PDF notes after every class for Boards + CUET. Regular chapter-wise tests + full syllabus mock tests. Live + Recorded classes of English, Hindi, Ph",
     "category": "class-12",
     "exam_json": "[\"Class 12\",\"Humanities\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/3894119_161_Class%2012th%20Humanities%20Plus.png",
@@ -592,15 +592,15 @@ export const NT_SEED_BATCHES = [
     "price": "₹2499",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//3440615_151_WhatsApp%20Image%202026-12-07%20at%204.11.30%20PM.jpeg\",\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//7050545_151_WhatsApp%20Image%202026-12-07%20at%203.52.55%20PM.jpeg\"]",
     "sort_order": 30,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837238611
   },
   {
     "id": "246",
     "title": "Science 12th - NIRBHAY (26-27)",
-    "description": "Class 12 · Science",
+    "description": "Batch Features Fearless. Powerful. Complete Crash + Revision Batch. - Complete Coverage of Class 12th Science: Physics, Chemistry, Maths, Biology, English, Hindi, Physical Education - Live Interactive Classes (2 Hours): Concepts + Numericals + Board-focused questions. - 24&times;7 Class Recordings: Available on the Next Toppers App/Website. - School-Timing Friendly Schedule: For stress-free study. - Two Live Classes Every Day: 2 hours each. - Doubt-Session at the End of Each Class.. - Weekly Study Timetable: Provided for proper planning. - PDF Notes After Every Class: Chapter-wise notes availa",
     "category": "class-12",
     "exam_json": "[\"Class 12\",\"Science\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/2910013_161_Class%2012th%20Science.png",
@@ -609,15 +609,15 @@ export const NT_SEED_BATCHES = [
     "price": "₹1999",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//179351_151_WhatsApp%20Image%202026-12-05%20at%205.51.42%20PM.jpeg\",\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//940273_151_WhatsApp%20Image%202026-12-05%20at%205.56.43%20PM.jpeg\"]",
     "sort_order": 31,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837239791
   },
   {
     "id": "245",
     "title": "Humanities 12th - NIRBHAY (26-27)",
-    "description": "Class 12 · Humanities",
+    "description": "Batch Features Fearless. Powerful. Complete Crash + Revision Batch. - Complete Coverage of Class 12th Humanities: History, Political Science, Geography, Economics, English, Hindi, Physical Education, Sociology, Psychology.. - Live Interactive Classes (2 Hours): Concepts + Numericals + Board-focused questions. - 24&times;7 Class Recordings: Available on the Next Toppers App/Website. - School-Timing Friendly Schedule: For stress-free study. - Two Live Classes Every Day: 2 hours each. - Doubt-Session at the End of Each Class.. - Weekly Study Timetable: Provided for proper planning. - PDF Notes Af",
     "category": "class-12",
     "exam_json": "[\"Class 12\",\"Humanities\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/7126500_161_Class%2012th%20Humanities_.png",
@@ -626,15 +626,15 @@ export const NT_SEED_BATCHES = [
     "price": "₹1999",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//4998238_151_WhatsApp%20Image%202026-12-07%20at%204.00.28%20PM.jpeg\",\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//7806801_151_WhatsApp%20Image%202026-12-07%20at%203.52.55%20PM.jpeg\"]",
     "sort_order": 32,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837240972
   },
   {
     "id": "244",
     "title": "Commerce 12th - NIRBHAY (26-27)",
-    "description": "Class 12 · Commerce",
+    "description": "Batch Features Fearless. Powerful. Complete Crash + Revision Batch. - Complete Coverage of Class 12th Commerce: Accounts, Economics, Business Studies, Core/Applied Maths, English, Hindi, Physical Education, Entrepreneurship. - Live Interactive Classes (2 Hours): Concepts + Numericals + Board-focused questions. - 24&times;7 Class Recordings: Available on the Next Toppers App/Website. - School-Timing Friendly Schedule: For stress-free study. - Two Live Classes Every Day: 2 hours each. - Doubt-Session at the End of Each Class.. - Weekly Study Timetable: Provided for proper planning. - PDF Notes A",
     "category": "class-12",
     "exam_json": "[\"Class 12\",\"Commerce\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/7841709_161_Class%2012th%20Commerce.png",
@@ -643,15 +643,15 @@ export const NT_SEED_BATCHES = [
     "price": "₹1999",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//2270968_151_WhatsApp%20Image%202026-12-07%20at%2010.56.55%20AM.jpeg\"]",
     "sort_order": 33,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837242159
   },
   {
     "id": "243",
     "title": "Brahmastra solutions",
-    "description": "Courses",
+    "description": "Nq",
     "category": "courses",
     "exam_json": "[\"Courses\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/2551034_161_App.png",
@@ -663,12 +663,12 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 34,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837243351
   },
   {
     "id": "238",
     "title": "Commerce 11th - NIRBHAY (26-27)",
-    "description": "Class 11 · Commerce",
+    "description": "Class 11th Commerce - Nirbhay 2027 Batch Features Fearless. Powerful. Complete Crash + Revision Batch. - Complete Coverage of Class 11 Commerce: Accounts, Economics, Business Studies, Core/Applied Maths, English, Hindi, Physical Education, Entrepreneurship. - Live Interactive Classes (2 Hours): Concepts + Numericals + Board-focused questions. - 24&times;7 Class Recordings: Available on the Next Toppers App/Website. - School-Timing Friendly Schedule: For stress-free study. - Two Live Classes Every Day: 2 hours each. - Doubt-Session at the End of Each Class. - Weekly Study Timetable: Provided fo",
     "category": "class-11",
     "exam_json": "[\"Class 11\",\"Commerce\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/1919531_161_Class%2011th%20Commerce.png",
@@ -677,15 +677,15 @@ export const NT_SEED_BATCHES = [
     "price": "₹1499",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//2974168_151_WhatsApp%20Image%202026-12-07%20at%203.55.14%20PM.jpeg\"]",
     "sort_order": 35,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837244495
   },
   {
     "id": "237",
     "title": "Science (PCMB) 11th - NIRBHAY (26-27)",
-    "description": "Class 11 · Science",
+    "description": "Batch Features Fearless. Powerful. Complete Crash + Revision Batch. - Complete Coverage of Class 11 Science: Physics, Chemistry, Maths, Biology, English, Hindi, Physical Education - Live Interactive Classes (2 Hours): Concepts + Numericals + Board-focused questions. - 24&times;7 Class Recordings: Available on the Next Toppers App/Website. - School-Timing Friendly Schedule: For stress-free study. - Two Live Classes Every Day: 2 hours each. - Doubt-Session at the End of Each Class.. - Weekly Study Timetable: Provided for proper planning. - PDF Notes After Every Class: Chapter-wise notes availabl",
     "category": "class-11",
     "exam_json": "[\"Class 11\",\"Science\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/7205193_161_Class%2011th%20Science.png",
@@ -694,15 +694,15 @@ export const NT_SEED_BATCHES = [
     "price": "₹1499",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//6768869_151_WhatsApp%20Image%202026-12-05%20at%205.51.42%20PM%20%281%29.jpeg\",\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//2845055_151_WhatsApp%20Image%202026-12-05%20at%205.56.44%20PM%20%281%29.jpeg\"]",
     "sort_order": 36,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837245843
   },
   {
     "id": "236",
     "title": "Humanities 11th - NIRBHAY (26-27)",
-    "description": "Class 11 · Humanities",
+    "description": "Batch Features Fearless. Powerful. Complete Crash + Revision Batch. - Complete Coverage of Class 11 Humanities: History, Political Science, Geography, Economics, English, Hindi, Physical Education, Sociology, Psychology. - Live Interactive Classes (2 Hours): Concepts + Numericals + Board-focused questions. - 24&times;7 Class Recordings: Available on the Next Toppers App/Website. - School-Timing Friendly Schedule: For stress-free study. - Two Live Classes Every Day: 2 hours each. - Doubt-Session at the End of Each Class. - Weekly Study Timetable: Provided for proper planning. - PDF Notes After ",
     "category": "class-11",
     "exam_json": "[\"Class 11\",\"Humanities\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/2326029_161_Class%2011th%20Humanities_.png",
@@ -711,15 +711,15 @@ export const NT_SEED_BATCHES = [
     "price": "₹1499",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//7561040_151_WhatsApp%20Image%202026-12-07%20at%204.00.28%20PM.jpeg\",\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//7658392_151_WhatsApp%20Image%202026-12-07%20at%203.54.28%20PM.jpeg\"]",
     "sort_order": 37,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837246999
   },
   {
     "id": "234",
     "title": "CUET (Science)",
-    "description": "Science · CUET",
+    "description": "Access free study notes on the Next Toppers App to make your learning easier and more effective. Find chapter-wise notes, important concepts, and quick revision material to strengthen your preparation and revise smarter, anytime, anywhere.",
     "category": "science",
     "exam_json": "[\"Science\",\"CUET\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/5179885_125_03.png",
@@ -731,12 +731,12 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 38,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837248148
   },
   {
     "id": "233",
     "title": "CUET (Humanities)",
-    "description": "Humanities · CUET",
+    "description": "Access free study notes on the Next Toppers App to make your learning easier and more effective. Find chapter-wise notes, important concepts, and quick revision material to strengthen your preparation and revise smarter, anytime, anywhere.",
     "category": "humanities",
     "exam_json": "[\"Humanities\",\"CUET\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/946060_125_cuet%20human.png",
@@ -748,12 +748,12 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 39,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837249317
   },
   {
     "id": "232",
     "title": "CUET (Commerce)",
-    "description": "Commerce · CUET",
+    "description": "Access free study notes on the Next Toppers App to make your learning easier and more effective. Find chapter-wise notes, important concepts, and quick revision material to strengthen your preparation and revise smarter, anytime, anywhere.",
     "category": "commerce",
     "exam_json": "[\"Commerce\",\"CUET\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/5314437_125_01%20%289%29.png",
@@ -765,12 +765,12 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 40,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837250532
   },
   {
     "id": "229",
     "title": "NIRMAAN Term II | Class 8 lFoundation Program",
-    "description": "Class 8 · Foundation",
+    "description": "NIRMAAN Term ll | Class 8 Foundation Program NIRMAAN Term ll is a comprehensive foundation program designed for Class 8 (CBSE) students to build strong conceptual clarity, excel in school academics, and strengthen their preparation for Term ll Key Features ✅ Live Interactive Classes (45 Minutes Each) ✅ 24&times;7 Access to Recorded Lectures on App & Web ✅ Complete Coverage of New NCERT &bull;⁠ ⁠Science, Mathematics, Social Science , English (Live) &bull;⁠ ⁠⁠Hindi & Sanskrit (Recorded) ✅ Dedicated English Speaking Course for Fluent Communication ✅ Classroom Notes & Handwritten Notes by Teachers",
     "category": "class-8",
     "exam_json": "[\"Class 8\",\"Foundation\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/5155544_125_Class-8-Nirmaan-Term-II-500K-App-Banners09.jpg",
@@ -779,15 +779,15 @@ export const NT_SEED_BATCHES = [
     "price": "₹1499",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//1034271_151_WhatsApp%20Image%202026-12-07%20at%2011.49.04%20AM.jpeg\",\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//2709340_151_WhatsApp%20Image%202026-12-07%20at%2011.49.04%20AM.jpeg\"]",
     "sort_order": 41,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837251882
   },
   {
     "id": "228",
     "title": "NIRMAAN Term II | Class 7 lFoundation Program",
-    "description": "Class 7 · Foundation",
+    "description": "NIRMAAN Term ll | Class 7 lFoundation Program NIRMAAN Term ll is a comprehensive foundation program designed for Class 7 (CBSE) students to build strong conceptual clarity, excel in school academics, and strengthen their preparation for Term ll Key Features ✅ Live Interactive Classes (45 Minutes Each) ✅ 24&times;7 Access to Recorded Lectures on App & Web ✅ Complete Coverage of New NCERT &bull;⁠ ⁠Science, Mathematics, Social Science , English (Live) &bull;⁠ ⁠⁠Hindi & Sanskrit (Recorded) ✅ Dedicated English Speaking Course for Fluent Communication ✅ Classroom Notes & Handwritten Notes by Teacher",
     "category": "class-7",
     "exam_json": "[\"Class 7\",\"Foundation\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/4959668_125_Class-7-Nirmaan-Term-II-500K-App-Banners09.jpg",
@@ -796,15 +796,15 @@ export const NT_SEED_BATCHES = [
     "price": "₹1499",
     "discount_price": "FREE",
     "action_label": "Trending · Explore",
-    "timetable_json": "[]",
+    "timetable_json": "[\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//854282_151_WhatsApp%20Image%202026-12-07%20at%2011.49.04%20AM.jpeg\",\"https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/metaGallery//6243882_151_WhatsApp%20Image%202026-12-07%20at%2011.49.05%20AM.jpeg\"]",
     "sort_order": 42,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837253020
   },
   {
     "id": "227",
     "title": "Sample Paper Solutions",
-    "description": "Courses",
+    "description": "📚 Next Toppers Sample Papers – Key Features Next Toppers CBSE Class 10 English Language & Literature Sample Papers 2026–27 16 SQPs for Board Exam 2027 | 75% Competency-Based Questions 📝 16 Sample Question Papers designed for CBSE Board Exam 2027 🎯 75% Competency-Based Questions aligned with the latest CBSE pattern 📖 CBSE Official SQP + CBSE Board Paper 2026 included for authentic practice 📈 3 Levels of Practice: Foundation &rarr; Core &rarr; Achiever 📚 Complete Syllabus Coverage: Reading, Writing & Grammar, and Literature ✅ Detailed Solutions based on the CBSE Marking Scheme ⏱️ Suggested",
     "category": "courses",
     "exam_json": "[\"Courses\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/5386302_125_ChatGPT%20Image%20Oct%204%2C%202026%2C%2008_35_37%20PM.png",
@@ -816,12 +816,12 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 43,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837254160
   },
   {
     "id": "224",
     "title": "Class 12th Commerce",
-    "description": "Class 12 · Commerce",
+    "description": "na",
     "category": "class-12",
     "exam_json": "[\"Class 12\",\"Commerce\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/5136890_125_Class%2012th%20Commerce.png",
@@ -833,12 +833,12 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 44,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837255303
   },
   {
     "id": "223",
     "title": "Class 11th Commerce",
-    "description": "Class 11 · Commerce",
+    "description": "na",
     "category": "class-11",
     "exam_json": "[\"Class 11\",\"Commerce\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/6969105_125_Class%2011th%20Commerce.png",
@@ -850,12 +850,12 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 45,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837256452
   },
   {
     "id": "219",
     "title": "Class 12th Science",
-    "description": "Class 12 · Science",
+    "description": "Make your Class 12 Board Exam preparation easier with the Next Toppers App! Get FREE study material for your Class 12th subjects to help you understand concepts, revise faster, practice important questions, and prepare better for your Board Exams. What you get for FREE: PDFs: &bull; One Shot Lectures &bull; Rapid Revision &bull; Marathons &bull; Last 5 Years PYQs Important Study Material: &bull; Chapter-wise Handwritten Notes &bull; Chapter-wise Physics Formulas &bull; Important Chemistry Reactions &bull; Chapter-wise Maths Formulas &bull; Important Biology Notes & Diagrams &bull; Sample Quest",
     "category": "class-12",
     "exam_json": "[\"Class 12\",\"Science\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/6151754_125_Class%2012th%20Science.png",
@@ -867,12 +867,12 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 46,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837257581
   },
   {
     "id": "218",
     "title": "Class 12th Humanities",
-    "description": "Class 12 · Humanities",
+    "description": "Make your Class 12 Board Exam preparation easier with the Next Toppers App! Get FREE study material for your Class 12th subjects to understand concepts, revise faster, practice important questions, and prepare better for your Board Exams. What you get for FREE: A) PDFs: &bull; One Shot Lectures &bull; Rapid Revision &bull; Marathons &bull; Last 5 Years PYQs B) Important Notes: &bull; Chapter-wise Handwritten Notes &bull; Mind Maps &bull; Important Timelines &bull; Important Terms &bull; Important Definitions for Economics &bull; Cartoon-Based Questions &bull; Source-Based Questions &bull; Comp",
     "category": "class-12",
     "exam_json": "[\"Class 12\",\"Humanities\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/4863083_125_Class%2012th%20Humanities.png",
@@ -884,12 +884,12 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 47,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837258704
   },
   {
     "id": "217",
     "title": "Class 11th Science",
-    "description": "Class 11 · Science",
+    "description": "Get FREE study material for your Class 11th subjects and prepare for your exams with the Next Toppers App. What you get for FREE: PDFs: &bull; One Shot Lectures &bull; Rapid Revision &bull; Marathons Important Study Material: &bull; Chapter-wise Handwritten Notes &bull; Chapter-wise Physics Formulas &bull; Important Chemistry Reactions &bull; Chapter-wise Maths Formulas &bull; Important Biology Notes & Diagrams Subjects Covered: &bull; Physics &bull; Chemistry &bull; Maths &bull; Biology &bull; English Understand concepts, revise important topics, learn important definitions, and practice ques",
     "category": "class-11",
     "exam_json": "[\"Class 11\",\"Science\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/4101801_125_Class%2011th%20Science.png",
@@ -901,12 +901,12 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 48,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837259884
   },
   {
     "id": "216",
     "title": "Class 11th Humanities",
-    "description": "Class 11 · Humanities",
+    "description": "Get FREE study material for your Class 11th subjects and prepare for your exams with the Next Toppers App. What you get for FREE: A) PDFs: &bull; One Shot Lectures &bull; Rapid Revision &bull; Marathons B) Important Notes: &bull; Chapter-wise Handwritten Notes &bull; Mind Maps &bull; Important Timelines &bull; Important Terms &bull; Cartoon-Based Questions &bull; Source-Based Questions &bull; Complete Geography Mapping Subjects Covered: &bull; History &bull; Political Science &bull; Geography &bull; Economics &bull; Sociology &bull; Psychology &bull; English Understand your chapters, revise im",
     "category": "class-11",
     "exam_json": "[\"Class 11\",\"Humanities\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/4938269_125_Class%2011th%20Humanities.png",
@@ -918,12 +918,12 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 49,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837261055
   },
   {
     "id": "215",
     "title": "Free Course - Class 10th",
-    "description": "Class 10 · Free Courses",
+    "description": "na",
     "category": "class-10",
     "exam_json": "[\"Class 10\",\"Free Courses\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/7697438_125_App%20Banners%20Class%2010th%20FREE%20Courses09.png",
@@ -935,12 +935,12 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 50,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837262199
   },
   {
     "id": "214",
     "title": "Free Course - Class 9th",
-    "description": "Class 9 · Free Courses",
+    "description": "na",
     "category": "class-9",
     "exam_json": "[\"Class 9\",\"Free Courses\"]",
     "image": "https://dylnd2lqy6eys.cloudfront.net/1770981347/admin_v2/uploads/courses/thumbnail/867330_125_App%20Banners%20Class%209th%20FREE%20Courses09.png",
@@ -952,7 +952,7 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 51,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837263366
   },
   {
     "id": "206",
@@ -969,6 +969,6 @@ export const NT_SEED_BATCHES = [
     "timetable_json": "[]",
     "sort_order": 52,
     "created_at": 1796828399583,
-    "updated_at": 1796828399583
+    "updated_at": 1796837264540
   }
 ] as const;

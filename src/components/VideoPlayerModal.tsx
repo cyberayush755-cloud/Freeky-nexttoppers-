@@ -9,6 +9,10 @@ export interface PlayerLectureInput {
   duration?: string;
   image?: string;
   destinationUrl?: string;
+  batchId?: string;
+  subjectId?: string;
+  chapterId?: string;
+  videoId?: string;
 }
 
 interface QualityOption {
@@ -452,9 +456,19 @@ export default function VideoPlayerModal({ lecture, onClose }: VideoPlayerModalP
 
     (async () => {
       try {
-        const res = await fetch(`/api/lectures/${encodeURIComponent(lecture.id)}/play-info`, {
-          signal: controller.signal,
-        });
+        const params = new URLSearchParams();
+        if (lecture.batchId) params.set('batchId', lecture.batchId);
+        if (lecture.subjectId) params.set('subjectId', lecture.subjectId);
+        if (lecture.chapterId) params.set('chapterId', lecture.chapterId);
+        if (lecture.videoId) params.set('videoId', lecture.videoId);
+        const qs = params.toString();
+        const res = await fetch(
+          `/api/lectures/${encodeURIComponent(lecture.id)}/play-info${qs ? `?${qs}` : ''}`,
+          {
+            cache: 'no-store',
+            signal: controller.signal,
+          }
+        );
         const json = await res.json().catch(() => null);
         if (controller.signal.aborted) return;
 

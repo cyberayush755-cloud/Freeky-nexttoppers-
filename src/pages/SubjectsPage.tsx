@@ -25,6 +25,8 @@ export default function SubjectsPage() {
   const [batch, setBatch] = useState<Batch | null>(null);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [subjectsError, setSubjectsError] = useState<string>('');
+  const [subjectsRetryNonce, setSubjectsRetryNonce] = useState<number>(0);
   const [selectedDate, setSelectedDate] = useState<string>(getTodayDateStr);
   const [liveItems, setLiveItems] = useState<LiveScheduleItem[]>([]);
   const [liveLoading, setLiveLoading] = useState<boolean>(false);
@@ -65,49 +67,74 @@ export default function SubjectsPage() {
     if (cached) {
       if (cached.data.batch) setBatch(cached.data.batch);
       setSubjects(cached.data.subjects);
+      setSubjectsError('');
       setLoading(false);
-      if (!cached.isStale) {
+      if (!cached.isStale && subjectsRetryNonce === 0) {
         return;
       }
     } else {
       setLoading(true);
+      setSubjectsError('');
     }
 
     const controller = new AbortController();
     (async () => {
-      try {
-        const res = await fetch(`/api/batches/${encodeURIComponent(batchId)}/subjects`, {
-          signal: controller.signal,
-        });
-        if (!res.ok) return;
-        const json = await res.json();
-        if (!controller.signal.aborted && json?.success) {
-          const nextBatch = json.batch || null;
-          const nextSubjects = Array.isArray(json.data) ? json.data : [];
-          if (nextBatch) {
-            setBatch(nextBatch);
-            if (Array.isArray(nextBatch.timetableImages) && nextBatch.timetableImages.length > 0) {
-              setTimetableImages(nextBatch.timetableImages);
+      let lastError = '';
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (controller.signal.aborted) return;
+        try {
+          const res = await fetch(`/api/batches/${encodeURIComponent(batchId)}/subjects`, {
+            cache: 'no-store',
+            signal: controller.signal,
+          });
+          if (!res.ok) {
+            lastError = `Unable to load subjects right now (${res.status}).`;
+            if (res.status >= 500 && attempt === 0) {
+              await new Promise((r) => setTimeout(r, 400));
+              continue;
             }
+            break;
           }
-          setSubjects(nextSubjects);
-          setCatalogCache(cacheKey, { batch: nextBatch, subjects: nextSubjects }, dataUpdatedTick);
+          const json = await res.json();
+          if (!controller.signal.aborted && json?.success) {
+            const nextBatch = json.batch || null;
+            const nextSubjects = Array.isArray(json.data) ? json.data : [];
+            if (nextBatch) {
+              setBatch(nextBatch);
+              if (Array.isArray(nextBatch.timetableImages) && nextBatch.timetableImages.length > 0) {
+                setTimetableImages(nextBatch.timetableImages);
+              }
+            }
+            setSubjects(nextSubjects);
+            setSubjectsError('');
+            setCatalogCache(cacheKey, { batch: nextBatch, subjects: nextSubjects }, dataUpdatedTick);
+            lastError = '';
+            break;
+          }
+          lastError = json?.message || 'Unable to load subjects right now.';
+          break;
+        } catch (err: any) {
+          if (err?.name === 'AbortError') return;
+          lastError = 'Network error while loading subjects.';
+          if (attempt === 0) {
+            await new Promise((r) => setTimeout(r, 400));
+            continue;
+          }
         }
-      } catch (err: any) {
-        if (err?.name !== 'AbortError' && !cached) {
-          setSubjects([]);
+      }
+
+      if (!controller.signal.aborted) {
+        if (lastError && !cached) {
+          setSubjectsError(lastError);
         }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        setLoading(false);
       }
     })();
 
     return () => {
       controller.abort();
     };
-  }, [batchId, dataUpdatedTick]);
+  }, [batchId, dataUpdatedTick, subjectsRetryNonce]);
 
   useEffect(() => {
     if (tab !== 'live' || !batchId) return;
@@ -130,7 +157,8 @@ export default function SubjectsPage() {
         const res = await fetch(
           `/api/batches/${encodeURIComponent(batchId)}/weekly-schedules?start_date=${encodeURIComponent(
             selectedDate
-          )}&end_date=${encodeURIComponent(selectedDate)}&is_today=${isToday}${refreshParam}`
+          )}&end_date=${encodeURIComponent(selectedDate)}&is_today=${isToday}${refreshParam}`,
+          { cache: 'no-store' }
         );
         if (!res.ok) {
           if (active) {
@@ -326,6 +354,35 @@ export default function SubjectsPage() {
                   <span className="material-symbols-outlined mm-subject-arrow">chevron_right</span>
                 </button>
               ))}
+            </div>
+          ) : subjectsError ? (
+            <div className="mm-tab-placeholder">
+              <span className="material-symbols-outlined mm-tab-placeholder-icon">cloud_off</span>
+              <h3>Subjects Temporarily Unavailable</h3>
+              <p>{subjectsError}</p>
+              <button
+                type="button"
+                onClick={() => setSubjectsRetryNonce((n) => n + 1)}
+                style={{
+                  marginTop: '12px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  background: '#5865f2',
+                  border: 'none',
+                  color: '#fff',
+                  borderRadius: '8px',
+                  padding: '8px 14px',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
+                  refresh
+                </span>
+                <span>Try Again</span>
+              </button>
             </div>
           ) : (
             <div className="mm-tab-placeholder">
@@ -556,6 +613,7 @@ export default function SubjectsPage() {
                           duration: item.duration,
                           image: item.image,
                           destinationUrl: item.destinationUrl,
+                          batchId: item.batchId || batchId,
                         });
                       }}
                       onKeyDown={(e) => {
@@ -570,6 +628,7 @@ export default function SubjectsPage() {
                             duration: item.duration,
                             image: item.image,
                             destinationUrl: item.destinationUrl,
+                            batchId: item.batchId || batchId,
                           });
                         }
                       }}

@@ -21,6 +21,7 @@ const NT_DEVICE_ID = crypto.randomUUID();
 const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME);
 const BATCH_CATALOG_TTL_MS = 5 * 60 * 1000;
 const SUBJECT_SYNC_TTL_MS = 5 * 60 * 1000;
 const CHAPTER_SYNC_TTL_MS = 5 * 60 * 1000;
@@ -168,7 +169,7 @@ function parseSetCookie(headers: Headers): string {
 
 async function fetchNewToken(endpoint: '/auth/token' | '/auth/refresh'): Promise<void> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const timer = setTimeout(() => controller.abort(), IS_SERVERLESS ? 4000 : 12000);
   try {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -259,7 +260,8 @@ export async function ntApiRequest<T = any>(
   }
 
   const method = options.method || 'GET';
-  const timeoutMs = options.timeoutMs ?? 15_000;
+  const rawTimeout = options.timeoutMs ?? 15_000;
+  const timeoutMs = IS_SERVERLESS ? Math.min(rawTimeout, 4500) : rawTimeout;
   const normalizedPath = apiPath.startsWith('/') ? apiPath : `/${apiPath}`;
   const pathForSig = `/api${normalizedPath.split('?')[0]}`;
   const bodyStr = method === 'POST' ? JSON.stringify(options.body ?? {}) : '';
@@ -994,6 +996,7 @@ export async function ensureNextToppersSubjectsLoaded(
   };
 
   if (existingSubjects > 0 && options.backgroundIfCached) {
+    if (IS_SERVERLESS) return;
     if (!inFlightSubjectLoads.has(batchId)) {
       const p = startLoad().finally(() => inFlightSubjectLoads.delete(batchId));
       inFlightSubjectLoads.set(batchId, p);
@@ -1202,6 +1205,7 @@ export async function ensureNextToppersChaptersLoaded(
   };
 
   if (existingCount > 0 && options.backgroundIfCached) {
+    if (IS_SERVERLESS) return;
     if (!inFlightChapterLoads.has(subjectId)) {
       const p = startLoad().finally(() => inFlightChapterLoads.delete(subjectId));
       inFlightChapterLoads.set(subjectId, p);
@@ -1370,7 +1374,7 @@ export async function ensureNextToppersChapterContentsLoaded(
   batchId: string,
   subjectId: string,
   chapterId: string,
-  options: { backgroundIfCached?: boolean } = {}
+  options: { backgroundIfCached?: boolean; forceRefresh?: boolean } = {}
 ): Promise<void> {
   if (!batchId || !subjectId || !chapterId) return;
 
@@ -1385,11 +1389,12 @@ export async function ensureNextToppersChapterContentsLoaded(
   ).cnt;
 
   const isFresh =
+    !options.forceRefresh &&
     syncRow &&
     syncRow.source_provider === NT_PROVIDER &&
     Date.now() - syncRow.checked_at < CONTENT_SYNC_TTL_MS;
 
-  if (existingCount > 0 && isFresh) return;
+  if (!options.forceRefresh && existingCount > 0 && isFresh) return;
 
   const chRow = db
     .prepare('SELECT id, source_url FROM chapters WHERE id = ? AND subject_id = ? AND batch_id = ?')
@@ -1410,6 +1415,7 @@ export async function ensureNextToppersChapterContentsLoaded(
   };
 
   if (existingCount > 0 && options.backgroundIfCached) {
+    if (IS_SERVERLESS) return;
     if (!inFlightContentLoads.has(chapterId)) {
       const p = startLoad().finally(() => inFlightContentLoads.delete(chapterId));
       inFlightContentLoads.set(chapterId, p);
@@ -1430,12 +1436,20 @@ export async function ensureNextToppersSubjectAllContentsLoaded(
   subjectId: string,
   options: { backgroundIfCached?: boolean } = {}
 ): Promise<void> {
+  const startedAt = Date.now();
   await ensureNextToppersChaptersLoaded(batchId, subjectId, options);
   const chapters = db
     .prepare('SELECT id FROM chapters WHERE batch_id = ? AND subject_id = ? ORDER BY sort_order ASC')
     .all(batchId, subjectId) as Array<{ id: string }>;
-  for (const ch of chapters) {
-    await ensureNextToppersChapterContentsLoaded(batchId, subjectId, ch.id, options);
+
+  const concurrency = IS_SERVERLESS ? 3 : 2;
+  for (let i = 0; i < chapters.length; i += concurrency) {
+    if (isNextToppersRateLimited()) break;
+    if (IS_SERVERLESS && Date.now() - startedAt > 4800) break;
+    const chunk = chapters.slice(i, i + concurrency);
+    await Promise.all(
+      chunk.map((ch) => ensureNextToppersChapterContentsLoaded(batchId, subjectId, ch.id, options).catch(() => {}))
+    );
   }
 }
 
@@ -1470,23 +1484,167 @@ function parseDownloadQualities(rawJson: string): Array<{ title: string; url: st
   }
 }
 
-export async function resolveNextToppersPlayInfo(contentId: string): Promise<PlayInfoResult> {
-  const row = db
-    .prepare(
-      `SELECT id, batch_id, content_type, name, teacher_name, duration, image, destination_url, notes_url,
+export interface PlayInfoContext {
+  batchId?: string;
+  subjectId?: string;
+  chapterId?: string;
+  videoId?: string;
+  title?: string;
+  teacherName?: string;
+  duration?: string;
+  image?: string;
+  destinationUrl?: string;
+}
+
+function buildRowFromRawNtItem(batchId: string, entityId: string, rawItem: any) {
+  const d = rawItem?.data && typeof rawItem.data === 'object' ? rawItem.data : rawItem || {};
+  const fileType = Number(d.file_type);
+  const inferredType = fileType === 1 ? 'Notes' : 'Lectures';
+  const rawFileUrl = sanitizeUrl(d.file_url, false);
+  const downloadUrlsJson =
+    typeof d.download_urls === 'string' && d.download_urls.trim() ? d.download_urls.trim() : '';
+  return {
+    id: `nt_cnt_${batchId}_${entityId}`,
+    batch_id: batchId,
+    content_type: inferredType,
+    name: String(rawItem?.title || d.title || 'Lecture').trim(),
+    teacher_name: extractTeacherFromTitle(String(rawItem?.title || d.title || '')),
+    duration: fileType === 1 ? '' : formatDurationSeconds(d.duration),
+    image: sanitizeUrl(d.thumbnail, true) || '/noimage.png',
+    destination_url: rawFileUrl,
+    notes_url: fileType === 1 ? isValidNotesUrl(rawFileUrl) : '',
+    program_id: entityId,
+    source_subject_id: batchId,
+    video_id: String(d.vdc_id || '').trim(),
+    type_id: String(d.video_type ?? '').trim(),
+    video_url: downloadUrlsJson,
+  };
+}
+
+export async function resolveNextToppersPlayInfo(
+  contentId: string,
+  context: PlayInfoContext = {}
+): Promise<PlayInfoResult> {
+  const selectRowSql = `SELECT id, batch_id, content_type, name, teacher_name, duration, image, destination_url, notes_url,
               program_id, source_subject_id, video_id, type_id, video_url
-       FROM contents WHERE id = ?`
-    )
-    .get(contentId) as any;
+       FROM contents WHERE id = ?`;
+
+  let row = db.prepare(selectRowSql).get(contentId) as any;
+
+  // Multi-container serverless recovery when local /tmp SQLite hasn't synced this chapter's contents yet
+  if (!row) {
+    const ntMatch = contentId.match(/^nt_(?:cnt|live)_([a-zA-Z0-9-]+)_([a-zA-Z0-9-]+)$/);
+    const fallbackCourseId = (context.batchId || ntMatch?.[1] || '').trim();
+    const fallbackEntityId = (ntMatch?.[2] || '').trim();
+
+    // Fast path 1: caller passed videoId + batchId directly from already-loaded chapter/subject list
+    if (fallbackCourseId && fallbackEntityId && context.videoId) {
+      row = {
+        id: contentId,
+        batch_id: fallbackCourseId,
+        content_type: 'Lectures',
+        name: context.title || 'Lecture',
+        teacher_name: context.teacherName || '',
+        duration: context.duration || '',
+        image: context.image || '/noimage.png',
+        destination_url: context.destinationUrl || '',
+        notes_url: '',
+        program_id: fallbackEntityId,
+        source_subject_id: fallbackCourseId,
+        video_id: context.videoId.trim(),
+        type_id: '',
+        video_url: '',
+      };
+    }
+
+    // Fast path 2: caller passed batchId + subjectId + chapterId -> hydrate that exact chapter
+    if (!row && fallbackCourseId && context.subjectId && context.chapterId) {
+      await ensureNextToppersBatchExists(fallbackCourseId).catch(() => false);
+      await ensureNextToppersSubjectsLoaded(fallbackCourseId, { backgroundIfCached: true }).catch(() => {});
+      await ensureNextToppersChaptersLoaded(fallbackCourseId, context.subjectId, { backgroundIfCached: true }).catch(
+        () => {}
+      );
+      await ensureNextToppersChapterContentsLoaded(fallbackCourseId, context.subjectId, context.chapterId, {
+        forceRefresh: true,
+      }).catch(() => {});
+      row = db.prepare(selectRowSql).get(contentId) as any;
+    }
+
+    // Fast path 3: stateless lookup using only nt_cnt_<batchId>_<entityId> / nt_live_<batchId>_<entityId>
+    if (!row && fallbackCourseId && fallbackEntityId) {
+      const recoveryStarted = Date.now();
+      const recoveryBudgetMs = IS_SERVERLESS ? 4200 : 12000;
+
+      // Check root items first (live classes & Highlights/Orientation videos)
+      const rootItems = await fetchFolderAllContent(fallbackCourseId, '0').catch(() => null);
+      if (Array.isArray(rootItems)) {
+        const directMatch = rootItems.find(
+          (x) => x?.type === 'file' && String(x.entity_id || x.data?.id || '').trim() === fallbackEntityId
+        );
+        if (directMatch) {
+          row = buildRowFromRawNtItem(fallbackCourseId, fallbackEntityId, directMatch);
+        }
+      }
+
+      // If still not found, ensure subjects & chapters exist, then scan chapters prioritizing un-synced & _general/_all
+      if (!row && !isNextToppersRateLimited() && Date.now() - recoveryStarted < recoveryBudgetMs) {
+        await ensureNextToppersSubjectsLoaded(fallbackCourseId, { backgroundIfCached: true }).catch(() => {});
+        const subjects = db
+          .prepare('SELECT id FROM subjects WHERE batch_id = ? ORDER BY sort_order ASC')
+          .all(fallbackCourseId) as Array<{ id: string }>;
+
+        for (const sub of subjects) {
+          if (isNextToppersRateLimited() || Date.now() - recoveryStarted > recoveryBudgetMs) break;
+          const chCnt = (
+            db.prepare('SELECT COUNT(*) AS cnt FROM chapters WHERE batch_id = ? AND subject_id = ?').get(
+              fallbackCourseId,
+              sub.id
+            ) as { cnt: number }
+          ).cnt;
+          if (chCnt === 0) {
+            await ensureNextToppersChaptersLoaded(fallbackCourseId, sub.id, { backgroundIfCached: true }).catch(() => {});
+          }
+        }
+
+        const chapters = db
+          .prepare(
+            `SELECT c.id, c.subject_id, s.checked_at
+             FROM chapters c
+             LEFT JOIN chapter_content_sync s ON s.chapter_id = c.id
+             WHERE c.batch_id = ?
+             ORDER BY
+               CASE WHEN s.checked_at IS NULL THEN 0 ELSE 1 END ASC,
+               CASE WHEN c.id LIKE '%\\_general' ESCAPE '\\' OR c.id LIKE '%\\_all' ESCAPE '\\' OR c.id LIKE '%\\_root' ESCAPE '\\' THEN 0 ELSE 1 END ASC,
+               c.sort_order ASC`
+          )
+          .all(fallbackCourseId) as Array<{ id: string; subject_id: string; checked_at: number | null }>;
+
+        const concurrency = IS_SERVERLESS ? 3 : 2;
+        for (let i = 0; i < chapters.length; i += concurrency) {
+          if (isNextToppersRateLimited() || Date.now() - recoveryStarted > recoveryBudgetMs) break;
+          const chunk = chapters.slice(i, i + concurrency);
+          await Promise.all(
+            chunk.map((ch) =>
+              ensureNextToppersChapterContentsLoaded(fallbackCourseId, ch.subject_id, ch.id, {
+                forceRefresh: ch.checked_at !== null,
+              }).catch(() => {})
+            )
+          );
+          row = db.prepare(selectRowSql).get(contentId) as any;
+          if (row) break;
+        }
+      }
+    }
+  }
 
   if (!row) {
     return {
       available: false,
       type: 'unavailable',
-      title: 'Lecture',
-      teacherName: '',
-      duration: '',
-      thumbnail: '/noimage.png',
+      title: context.title || 'Lecture',
+      teacherName: context.teacherName || '',
+      duration: context.duration || '',
+      thumbnail: context.image || '/noimage.png',
       streamUrl: '',
       qualities: [],
       reason: 'Lecture not found.',
@@ -1659,63 +1817,65 @@ export async function ensureNextToppersBatchLiveLoaded(
     const det = await fetchAndSaveBatchDetails(batchId);
     // Check root items for any live-flagged items (is_live === 1)
     const rootItems = await fetchFolderAllContent(batchId, '0');
-    const liveItems = (rootItems || []).filter(
-      (x) => x?.type === 'file' && Number(x?.data?.is_live) > 0
-    );
-
     const now = Date.now();
     const todayIst = toIstDayString(now);
 
-    runInTransaction(() => {
-      db.prepare(`DELETE FROM live_schedules WHERE batch_id = ? AND source_provider = ?`).run(
-        batchId,
-        NT_PROVIDER
+    if (rootItems !== null) {
+      const liveItems = rootItems.filter(
+        (x) => x?.type === 'file' && Number(x?.data?.is_live) > 0
       );
 
-      const upsertLive = db.prepare(`
-        INSERT INTO live_schedules (
-          id, batch_id, name, subject_name, teacher_name, image, duration,
-          schedule_date, schedule_day, status, destination_url, source_provider, sort_order
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-
-      liveItems.forEach((item, idx) => {
-        const d = item.data || {};
-        const entityId = String(item.entity_id || d.id || idx).trim();
-        const createdIso = unixToIso(d.created_at) || new Date(now).toISOString();
-        const schedDay = toIstDayString(createdIso);
-        const status = Number(d.is_live) === 1 ? 'LIVE' : Number(d.is_live) === 2 ? 'UPCOMING' : 'ENDED';
-        const contentId = `nt_cnt_${batchId}_${entityId}`;
-        const destUrl = d.vdc_id || d.download_urls ? `/api/lectures/${encodeURIComponent(contentId)}/open` : '';
-        const title = String(item.title || 'Live Class').trim();
-
-        upsertLive.run(
-          `nt_live_${batchId}_${entityId}`,
+      runInTransaction(() => {
+        db.prepare(`DELETE FROM live_schedules WHERE batch_id = ? AND source_provider = ?`).run(
           batchId,
-          title,
-          '',
-          extractTeacherFromTitle(title),
-          sanitizeUrl(d.thumbnail, true) || '/noimage.png',
-          formatDurationSeconds(d.duration),
-          createdIso,
-          schedDay || todayIst,
-          status,
-          destUrl,
-          NT_PROVIDER,
-          idx
+          NT_PROVIDER
         );
-      });
 
-      db.prepare(`
-        INSERT INTO batch_live_sync (batch_id, item_count, source_day, source_provider, checked_at)
-        VALUES (?, ?, ?, ?, ?)
-        ON CONFLICT(batch_id) DO UPDATE SET
-          item_count = excluded.item_count,
-          source_day = excluded.source_day,
-          source_provider = excluded.source_provider,
-          checked_at = excluded.checked_at
-      `).run(batchId, liveItems.length, todayIst, NT_PROVIDER, now);
-    });
+        const upsertLive = db.prepare(`
+          INSERT INTO live_schedules (
+            id, batch_id, name, subject_name, teacher_name, image, duration,
+            schedule_date, schedule_day, status, destination_url, source_provider, sort_order
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+
+        liveItems.forEach((item, idx) => {
+          const d = item.data || {};
+          const entityId = String(item.entity_id || d.id || idx).trim();
+          const createdIso = unixToIso(d.created_at) || new Date(now).toISOString();
+          const schedDay = toIstDayString(createdIso);
+          const status = Number(d.is_live) === 1 ? 'LIVE' : Number(d.is_live) === 2 ? 'UPCOMING' : 'ENDED';
+          const contentId = `nt_cnt_${batchId}_${entityId}`;
+          const destUrl = d.vdc_id || d.download_urls ? `/api/lectures/${encodeURIComponent(contentId)}/open` : '';
+          const title = String(item.title || 'Live Class').trim();
+
+          upsertLive.run(
+            `nt_live_${batchId}_${entityId}`,
+            batchId,
+            title,
+            '',
+            extractTeacherFromTitle(title),
+            sanitizeUrl(d.thumbnail, true) || '/noimage.png',
+            formatDurationSeconds(d.duration),
+            createdIso,
+            schedDay || todayIst,
+            status,
+            destUrl,
+            NT_PROVIDER,
+            idx
+          );
+        });
+
+        db.prepare(`
+          INSERT INTO batch_live_sync (batch_id, item_count, source_day, source_provider, checked_at)
+          VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(batch_id) DO UPDATE SET
+            item_count = excluded.item_count,
+            source_day = excluded.source_day,
+            source_provider = excluded.source_provider,
+            checked_at = excluded.checked_at
+        `).run(batchId, liveItems.length, todayIst, NT_PROVIDER, now);
+      });
+    }
 
     const batchRow = db
       .prepare('SELECT timetable_json FROM batches WHERE id = ?')

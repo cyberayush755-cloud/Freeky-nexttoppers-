@@ -40,6 +40,8 @@ export default function ChaptersPage() {
   const [subjectDesc, setSubjectDesc] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
+  const [chaptersError, setChaptersError] = useState<string>('');
+  const [chaptersRetryNonce, setChaptersRetryNonce] = useState<number>(0);
   const [chaptersReady, setChaptersReady] = useState<boolean>(false);
   const [page, setPage] = useState<number>(1);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -131,13 +133,14 @@ export default function ChaptersPage() {
 
     const cacheKey = `chapters:${batchId}:${subjectId}`;
     const cached = page === 1 ? getCatalogCache<ChaptersCachePayload>(cacheKey, dataUpdatedTick) : null;
-    if (cached && !cached.isStale) {
+    if (cached && !cached.isStale && chaptersRetryNonce === 0) {
       setChapters(cached.data.chapters);
       setTotalCount(cached.data.totalCount);
       setHasMore(cached.data.hasMore);
       if (cached.data.teachers.length > 0) setTeachers(cached.data.teachers);
       if (cached.data.subjectName) setSubjectName(cached.data.subjectName);
       if (cached.data.subjectDesc) setSubjectDesc(cached.data.subjectDesc);
+      setChaptersError('');
       setLoading(false);
       setChaptersReady(true);
       return;
@@ -147,73 +150,97 @@ export default function ChaptersPage() {
     (async () => {
       if (page === 1) {
         if (!cached) setLoading(true);
+        setChaptersError('');
       } else {
         setLoadingMore(true);
       }
 
-      try {
-        const res = await fetch(
-          `/api/batches/${encodeURIComponent(batchId)}/subjects/${encodeURIComponent(
-            subjectId
-          )}/chapters?page=${page}&limit=${CHAPTER_LIMIT}`,
-          { signal: controller.signal }
-        );
-        if (!res.ok) return;
-        const json = await res.json();
-
-        if (!controller.signal.aborted && json?.success) {
-          const nextName = json.subject?.name || '';
-          const nextDesc = json.subject?.description || '';
-          const nextTeachers: string[] = Array.isArray(json.teachers) ? json.teachers : [];
-          if (nextName) setSubjectName(nextName);
-          if (nextDesc) setSubjectDesc(nextDesc);
-          if (nextTeachers.length > 0) setTeachers(nextTeachers);
-
-          const list: Chapter[] = Array.isArray(json.data) ? json.data : [];
-          const totalReported = Number(json.paginate?.totalCount ?? list.length);
-          const totalPages = Number(json.paginate?.totalPages ?? 1);
-          const nextHasMore = list.length > 0 && page < totalPages;
-
-          setTotalCount(totalReported);
-          setChapters((prev) => {
-            if (page === 1) return list;
-            const seen = new Set(prev.map((c) => String(c.id)));
-            return [...prev, ...list.filter((c) => !seen.has(String(c.id)))];
-          });
-          setHasMore(nextHasMore);
-
-          if (page === 1) {
-            setCatalogCache<ChaptersCachePayload>(
-              cacheKey,
-              {
-                chapters: list,
-                totalCount: totalReported,
-                hasMore: nextHasMore,
-                teachers: nextTeachers,
-                subjectName: nextName,
-                subjectDesc: nextDesc,
-              },
-              dataUpdatedTick
-            );
+      let lastError = '';
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (controller.signal.aborted) return;
+        try {
+          const res = await fetch(
+            `/api/batches/${encodeURIComponent(batchId)}/subjects/${encodeURIComponent(
+              subjectId
+            )}/chapters?page=${page}&limit=${CHAPTER_LIMIT}`,
+            { cache: 'no-store', signal: controller.signal }
+          );
+          if (!res.ok) {
+            lastError = `Unable to load chapters right now (${res.status}).`;
+            if (res.status >= 500 && page === 1 && attempt === 0) {
+              await new Promise((r) => setTimeout(r, 400));
+              continue;
+            }
+            break;
           }
-        }
-      } catch (err: any) {
-        if (err?.name !== 'AbortError') {
+          const json = await res.json();
+
+          if (!controller.signal.aborted && json?.success) {
+            const nextName = json.subject?.name || '';
+            const nextDesc = json.subject?.description || '';
+            const nextTeachers: string[] = Array.isArray(json.teachers) ? json.teachers : [];
+            if (nextName) setSubjectName(nextName);
+            if (nextDesc) setSubjectDesc(nextDesc);
+            if (nextTeachers.length > 0) setTeachers(nextTeachers);
+
+            const list: Chapter[] = Array.isArray(json.data) ? json.data : [];
+            const totalReported = Number(json.paginate?.totalCount ?? list.length);
+            const totalPages = Number(json.paginate?.totalPages ?? 1);
+            const nextHasMore = list.length > 0 && page < totalPages;
+
+            setTotalCount(totalReported);
+            setChapters((prev) => {
+              if (page === 1) return list;
+              const seen = new Set(prev.map((c) => String(c.id)));
+              return [...prev, ...list.filter((c) => !seen.has(String(c.id)))];
+            });
+            setHasMore(nextHasMore);
+            setChaptersError('');
+
+            if (page === 1) {
+              setCatalogCache<ChaptersCachePayload>(
+                cacheKey,
+                {
+                  chapters: list,
+                  totalCount: totalReported,
+                  hasMore: nextHasMore,
+                  teachers: nextTeachers,
+                  subjectName: nextName,
+                  subjectDesc: nextDesc,
+                },
+                dataUpdatedTick
+              );
+            }
+            lastError = '';
+            break;
+          }
+          lastError = json?.message || 'Unable to load chapters right now.';
+          break;
+        } catch (err: any) {
+          if (err?.name === 'AbortError') return;
+          lastError = 'Network error while loading chapters.';
+          if (page === 1 && attempt === 0) {
+            await new Promise((r) => setTimeout(r, 400));
+            continue;
+          }
           setHasMore(false);
         }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-          setLoadingMore(false);
-          if (page === 1) setChaptersReady(true);
+      }
+
+      if (!controller.signal.aborted) {
+        if (lastError && page === 1 && !cached) {
+          setChaptersError(lastError);
         }
+        setLoading(false);
+        setLoadingMore(false);
+        if (page === 1) setChaptersReady(true);
       }
     })();
 
     return () => {
       controller.abort();
     };
-  }, [batchId, subjectId, page, dataUpdatedTick]);
+  }, [batchId, subjectId, page, dataUpdatedTick, chaptersRetryNonce]);
 
   // Progressive non-blocking subject lectures loader: runs after chapters load, streams pages immediately
   useEffect(() => {
@@ -251,7 +278,7 @@ export default function ChaptersPage() {
             `/api/batches/${encodeURIComponent(batchId)}/subjects/${encodeURIComponent(
               subjectId
             )}/lectures?skip=${skip}&limit=${LECTURES_PAGE_SIZE}`,
-            { signal: controller.signal }
+            { cache: 'no-store', signal: controller.signal }
           );
           if (!res.ok) break;
           const lecJson = await res.json();
@@ -476,6 +503,10 @@ export default function ChaptersPage() {
                       duration: item.duration,
                       image: item.image,
                       destinationUrl: item.destinationUrl,
+                      batchId: item.batchId || batchId,
+                      subjectId: item.subjectId || subjectId,
+                      chapterId: item.chapterId,
+                      videoId: item.videoId,
                     });
                   };
 
@@ -650,6 +681,35 @@ export default function ChaptersPage() {
 
             {hasMore && <div ref={sentinelRef} style={{ height: '40px', width: '100%' }} />}
           </>
+        ) : chaptersError ? (
+          <div className="mm-tab-placeholder">
+            <span className="material-symbols-outlined mm-tab-placeholder-icon">cloud_off</span>
+            <h3>Content Temporarily Unavailable</h3>
+            <p>{chaptersError}</p>
+            <button
+              type="button"
+              onClick={() => setChaptersRetryNonce((n) => n + 1)}
+              style={{
+                marginTop: '12px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: '#5865f2',
+                border: 'none',
+                color: '#fff',
+                borderRadius: '8px',
+                padding: '8px 14px',
+                fontSize: '13px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
+                refresh
+              </span>
+              <span>Try Again</span>
+            </button>
+          </div>
         ) : (
           <div className="mm-tab-placeholder">
             <span className="material-symbols-outlined mm-tab-placeholder-icon">menu_book</span>

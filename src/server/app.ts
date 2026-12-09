@@ -227,6 +227,8 @@ export function createApiApp(): Express {
   // --- Public Catalog APIs (Next Toppers source) ---
 
   app.get('/api/stats', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    seedNextToppersFromSnapshotIfEmpty();
     const batches = (
       db.prepare('SELECT COUNT(*) AS cnt FROM batches WHERE source_provider = ?').get(NT_PROVIDER) as {
         cnt: number;
@@ -366,6 +368,8 @@ export function createApiApp(): Express {
   });
 
   app.get('/api/batches/:batchId', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    seedNextToppersFromSnapshotIfEmpty();
     const batchId = String(req.params.batchId || '').trim();
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(batchId)) {
       res.status(400).json({ success: false, message: 'Invalid batch ID.' });
@@ -389,6 +393,8 @@ export function createApiApp(): Express {
 
   app.get('/api/batches/:batchId/subjects', async (req, res) => {
     try {
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
+      seedNextToppersFromSnapshotIfEmpty();
       const batchId = String(req.params.batchId || '').trim();
       if (!/^[a-zA-Z0-9_-]{1,64}$/.test(batchId)) {
         res.status(400).json({ success: false, message: 'Invalid batch ID.' });
@@ -442,6 +448,8 @@ export function createApiApp(): Express {
 
   app.get('/api/batches/:batchId/weekly-schedules', async (req, res) => {
     try {
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
+      seedNextToppersFromSnapshotIfEmpty();
       const batchId = String(req.params.batchId || '').trim();
       if (!/^[a-zA-Z0-9_-]{1,64}$/.test(batchId)) {
         res.status(400).json({ success: false, message: 'Invalid batch ID.' });
@@ -518,6 +526,8 @@ export function createApiApp(): Express {
 
   app.get('/api/batches/:batchId/subjects/:subjectId/chapters', async (req, res) => {
     try {
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
+      seedNextToppersFromSnapshotIfEmpty();
       const batchId = String(req.params.batchId || '').trim();
       const subjectId = String(req.params.subjectId || '').trim();
       if (!/^[a-zA-Z0-9_-]{1,64}$/.test(batchId) || !/^[a-zA-Z0-9_-]{1,128}$/.test(subjectId)) {
@@ -530,6 +540,7 @@ export function createApiApp(): Express {
       const offset = (page - 1) * limit;
 
       if (page === 1) {
+        await ensureNextToppersBatchExists(batchId).catch(() => false);
         await ensureNextToppersSubjectsLoaded(batchId, { backgroundIfCached: true });
         await ensureNextToppersChaptersLoaded(batchId, subjectId, { backgroundIfCached: true });
       }
@@ -600,6 +611,8 @@ export function createApiApp(): Express {
 
   app.get('/api/batches/:batchId/subjects/:subjectId/lectures', async (req, res) => {
     try {
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
+      seedNextToppersFromSnapshotIfEmpty();
       const batchId = String(req.params.batchId || '').trim();
       const subjectId = String(req.params.subjectId || '').trim();
       if (!/^[a-zA-Z0-9_-]{1,64}$/.test(batchId) || !/^[a-zA-Z0-9_-]{1,128}$/.test(subjectId)) {
@@ -612,6 +625,7 @@ export function createApiApp(): Express {
       const teacherFilter = String(req.query.teacher || '').trim();
 
       if (skip === 0) {
+        await ensureNextToppersBatchExists(batchId).catch(() => false);
         await ensureNextToppersSubjectsLoaded(batchId, { backgroundIfCached: true });
         await ensureNextToppersSubjectAllContentsLoaded(batchId, subjectId, { backgroundIfCached: true });
       }
@@ -695,6 +709,8 @@ export function createApiApp(): Express {
 
   app.get('/api/batches/:batchId/subjects/:subjectId/chapters/:chapterId/contents', async (req, res) => {
     try {
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
+      seedNextToppersFromSnapshotIfEmpty();
       const batchId = String(req.params.batchId || '').trim();
       const subjectId = String(req.params.subjectId || '').trim();
       const chapterId = String(req.params.chapterId || '').trim();
@@ -718,6 +734,8 @@ export function createApiApp(): Express {
         : 'Lectures';
 
       if (skip === 0) {
+        await ensureNextToppersBatchExists(batchId).catch(() => false);
+        await ensureNextToppersSubjectsLoaded(batchId, { backgroundIfCached: true });
         await ensureNextToppersChaptersLoaded(batchId, subjectId, { backgroundIfCached: true });
         await ensureNextToppersChapterContentsLoaded(batchId, subjectId, chapterId, {
           backgroundIfCached: true,
@@ -815,6 +833,7 @@ export function createApiApp(): Express {
   });
 
   const handleNotifications = (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
     const rows = db.prepare('SELECT * FROM notifications ORDER BY created_at DESC').all() as any[];
     res.json({
       success: true,
@@ -837,7 +856,15 @@ export function createApiApp(): Express {
 
   // --- Next Toppers Playback & Document Resolution Endpoints ---
 
+  const extractPlayContext = (req: Request) => ({
+    batchId: String(req.query.batchId || '').trim().slice(0, 64),
+    subjectId: String(req.query.subjectId || '').trim().slice(0, 128),
+    chapterId: String(req.query.chapterId || '').trim().slice(0, 128),
+    videoId: String(req.query.videoId || '').trim().slice(0, 128),
+  });
+
   app.get('/api/lectures/:contentId/play-info', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
     const contentId = String(req.params.contentId || '').trim();
     if (!contentId || contentId.length > 128) {
       res.status(400).json({ success: false, message: 'Invalid lecture ID.' });
@@ -845,7 +872,7 @@ export function createApiApp(): Express {
     }
 
     try {
-      const info = await resolveNextToppersPlayInfo(contentId);
+      const info = await resolveNextToppersPlayInfo(contentId, extractPlayContext(req));
       res.json({
         success: info.available,
         data: info,
@@ -869,6 +896,7 @@ export function createApiApp(): Express {
   });
 
   app.get('/api/lectures/:contentId/open', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
     const contentId = String(req.params.contentId || '').trim();
     if (!contentId || contentId.length > 128) {
       res.status(400).send('Invalid lecture ID.');
@@ -876,7 +904,7 @@ export function createApiApp(): Express {
     }
 
     try {
-      const info = await resolveNextToppersPlayInfo(contentId);
+      const info = await resolveNextToppersPlayInfo(contentId, extractPlayContext(req));
       if (info.available && info.streamUrl) {
         const parsed = new URL(info.streamUrl);
         if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
@@ -891,6 +919,7 @@ export function createApiApp(): Express {
   });
 
   app.get('/api/contents/:contentId/resolve', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
     const contentId = String(req.params.contentId || '').trim();
     if (!contentId || contentId.length > 128) {
       res.status(400).json({ success: false, message: 'Invalid content ID.' });
@@ -898,7 +927,7 @@ export function createApiApp(): Express {
     }
 
     try {
-      const info = await resolveNextToppersPlayInfo(contentId);
+      const info = await resolveNextToppersPlayInfo(contentId, extractPlayContext(req));
       let safeUrl = '';
       if (info.available && info.streamUrl) {
         const parsed = new URL(info.streamUrl);
@@ -922,7 +951,7 @@ export function createApiApp(): Express {
 
   // --- Silent Background Sync Revision Endpoint ---
   app.get('/api/sync/revision', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
     res.json({
       success: true,
       revision: getSyncRevision(),

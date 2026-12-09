@@ -34,6 +34,8 @@ export default function ContentsPage() {
   const [chapterCounts, setChapterCounts] = useState<{ v: number; n: number; d: number }>({ v: 0, n: 0, d: 0 });
   const [loading, setLoading] = useState<boolean>(true);
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
+  const [contentsError, setContentsError] = useState<string>('');
+  const [contentsRetryNonce, setContentsRetryNonce] = useState<number>(0);
   const [skip, setSkip] = useState<number>(0);
   const [hasMore, setHasMore] = useState<boolean>(true);
   const [toast, setToast] = useState<string>('');
@@ -80,8 +82,9 @@ export default function ContentsPage() {
       if (cached.data.chapterName) setChapterName(cached.data.chapterName);
       setChapterCounts(cached.data.chapterCounts);
       setHasMore(cached.data.hasMore);
+      setContentsError('');
       setLoading(false);
-      if (!cached.isStale) {
+      if (!cached.isStale && contentsRetryNonce === 0) {
         return;
       }
     }
@@ -93,80 +96,104 @@ export default function ContentsPage() {
           setItems([]);
           setLoading(true);
         }
+        setContentsError('');
       } else {
         setLoadingMore(true);
       }
 
-      try {
-        const teacherParam = selectedTeacher ? `&teacher=${encodeURIComponent(selectedTeacher)}` : '';
-        const res = await fetch(
-          `/api/batches/${encodeURIComponent(batchId)}/subjects/${encodeURIComponent(
-            subjectId
-          )}/chapters/${encodeURIComponent(
-            chapterId
-          )}/contents?skip=${skip}&limit=${CONTENT_LIMIT}&contentType=${encodeURIComponent(tab)}${teacherParam}`,
-          { signal: controller.signal }
-        );
-        if (!res.ok) return;
-        const json = await res.json();
-        if (!controller.signal.aborted && json?.success) {
-          const nextName = json.chapter?.name || '';
-          const nextTeachers: string[] = Array.isArray(json.teachers) ? json.teachers : [];
-          const nextCounts = json.chapter
-            ? {
-                v: Number(json.chapter.videoCount || 0),
-                n: Number(json.chapter.notescount || 0),
-                d: Number(json.chapter.dppcount || 0),
-              }
-            : { v: 0, n: 0, d: 0 };
-
-          if (nextName) setChapterName(nextName);
-          if (nextTeachers.length > 0) setTeachers(nextTeachers);
-          if (json.chapter) setChapterCounts(nextCounts);
-
-          const list: ContentItem[] = Array.isArray(json.data) ? json.data : [];
-          const totalReported = Number(json.total ?? list.length);
-
-          setItems((prev) => {
-            if (skip === 0) return list;
-            const seen = new Set(prev.map((i) => String(i.id)));
-            return [...prev, ...list.filter((i) => !seen.has(String(i.id)))];
-          });
-
-          const moreAvailable = list.length >= CONTENT_LIMIT && skip + list.length < totalReported;
-          setHasMore(moreAvailable);
-
-          if (skip === 0) {
-            setCatalogCache<ContentsCachePayload>(
-              cacheKey,
-              {
-                items: list,
-                teachers: nextTeachers,
-                chapterName: nextName,
-                chapterCounts: nextCounts,
-                totalItems: totalReported,
-                hasMore: moreAvailable,
-              },
-              dataUpdatedTick
-            );
+      let lastError = '';
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (controller.signal.aborted) return;
+        try {
+          const teacherParam = selectedTeacher ? `&teacher=${encodeURIComponent(selectedTeacher)}` : '';
+          const res = await fetch(
+            `/api/batches/${encodeURIComponent(batchId)}/subjects/${encodeURIComponent(
+              subjectId
+            )}/chapters/${encodeURIComponent(
+              chapterId
+            )}/contents?skip=${skip}&limit=${CONTENT_LIMIT}&contentType=${encodeURIComponent(tab)}${teacherParam}`,
+            { cache: 'no-store', signal: controller.signal }
+          );
+          if (!res.ok) {
+            lastError = `Unable to load ${tab.toLowerCase()} right now (${res.status}).`;
+            if (res.status >= 500 && skip === 0 && attempt === 0) {
+              await new Promise((r) => setTimeout(r, 400));
+              continue;
+            }
+            break;
           }
-        }
-      } catch (err: any) {
-        if (err?.name !== 'AbortError') {
+          const json = await res.json();
+          if (!controller.signal.aborted && json?.success) {
+            const nextName = json.chapter?.name || '';
+            const nextTeachers: string[] = Array.isArray(json.teachers) ? json.teachers : [];
+            const nextCounts = json.chapter
+              ? {
+                  v: Number(json.chapter.videoCount || 0),
+                  n: Number(json.chapter.notescount || 0),
+                  d: Number(json.chapter.dppcount || 0),
+                }
+              : { v: 0, n: 0, d: 0 };
+
+            if (nextName) setChapterName(nextName);
+            if (nextTeachers.length > 0) setTeachers(nextTeachers);
+            if (json.chapter) setChapterCounts(nextCounts);
+
+            const list: ContentItem[] = Array.isArray(json.data) ? json.data : [];
+            const totalReported = Number(json.total ?? list.length);
+
+            setItems((prev) => {
+              if (skip === 0) return list;
+              const seen = new Set(prev.map((i) => String(i.id)));
+              return [...prev, ...list.filter((i) => !seen.has(String(i.id)))];
+            });
+            setContentsError('');
+
+            const moreAvailable = list.length >= CONTENT_LIMIT && skip + list.length < totalReported;
+            setHasMore(moreAvailable);
+
+            if (skip === 0) {
+              setCatalogCache<ContentsCachePayload>(
+                cacheKey,
+                {
+                  items: list,
+                  teachers: nextTeachers,
+                  chapterName: nextName,
+                  chapterCounts: nextCounts,
+                  totalItems: totalReported,
+                  hasMore: moreAvailable,
+                },
+                dataUpdatedTick
+              );
+            }
+            lastError = '';
+            break;
+          }
+          lastError = json?.message || `Unable to load ${tab.toLowerCase()} right now.`;
+          break;
+        } catch (err: any) {
+          if (err?.name === 'AbortError') return;
+          lastError = 'Network error while loading chapter content.';
+          if (skip === 0 && attempt === 0) {
+            await new Promise((r) => setTimeout(r, 400));
+            continue;
+          }
           setHasMore(false);
         }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-          setLoadingMore(false);
+      }
+
+      if (!controller.signal.aborted) {
+        if (lastError && skip === 0 && !cached) {
+          setContentsError(lastError);
         }
+        setLoading(false);
+        setLoadingMore(false);
       }
     })();
 
     return () => {
       controller.abort();
     };
-  }, [batchId, subjectId, chapterId, tab, skip, selectedTeacher, dataUpdatedTick]);
+  }, [batchId, subjectId, chapterId, tab, skip, selectedTeacher, dataUpdatedTick, contentsRetryNonce]);
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -193,7 +220,14 @@ export default function ContentsPage() {
     if (resolvingDocId === item.id) return;
     setResolvingDocId(item.id);
     try {
-      const res = await fetch(`/api/contents/${encodeURIComponent(item.id)}/resolve`);
+      const params = new URLSearchParams();
+      if (batchId) params.set('batchId', batchId);
+      if (subjectId) params.set('subjectId', subjectId);
+      if (chapterId) params.set('chapterId', chapterId);
+      const qs = params.toString();
+      const res = await fetch(`/api/contents/${encodeURIComponent(item.id)}/resolve${qs ? `?${qs}` : ''}`, {
+        cache: 'no-store',
+      });
       const json = await res.json().catch(() => null);
       const resolvedUrl = isValidNotesUrl(json?.url);
       if (json?.success && resolvedUrl) {
@@ -299,6 +333,35 @@ export default function ContentsPage() {
               Fetching {tab} for {chapterName || fallbackChapter.name}
             </p>
           </div>
+        ) : items.length === 0 && contentsError ? (
+          <div className="mm-tab-placeholder">
+            <span className="material-symbols-outlined mm-tab-placeholder-icon">cloud_off</span>
+            <h3>Content Temporarily Unavailable</h3>
+            <p>{contentsError}</p>
+            <button
+              type="button"
+              onClick={() => setContentsRetryNonce((n) => n + 1)}
+              style={{
+                marginTop: '12px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: '#5865f2',
+                border: 'none',
+                color: '#fff',
+                borderRadius: '8px',
+                padding: '8px 14px',
+                fontSize: '13px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <span className="material-symbols-outlined" style={{ fontSize: '16px' }}>
+                refresh
+              </span>
+              <span>Try Again</span>
+            </button>
+          </div>
         ) : items.length === 0 ? (
           <div className="mm-tab-placeholder">
             <span className="material-symbols-outlined mm-tab-placeholder-icon">folder_open</span>
@@ -331,6 +394,10 @@ export default function ContentsPage() {
                     duration: item.duration,
                     image: item.image,
                     destinationUrl: item.destinationUrl,
+                    batchId: item.batchId || batchId,
+                    subjectId: item.subjectId || subjectId,
+                    chapterId: item.chapterId || chapterId,
+                    videoId: item.videoId,
                   });
                 };
 
